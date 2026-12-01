@@ -11,7 +11,6 @@ import {
   Settings,
   BarChart3,
   LogOut,
-  Bell,
   Search,
   Megaphone,
   CreditCard,
@@ -24,6 +23,7 @@ import GlobalSomPedidos from '@/components/global-som-pedidos'
 import { ToastProvider } from '@/components/toast'
 import { ConfirmSairModal } from '@/components/confirm-sair-modal'
 import MerchantMobileNav from '@/components/merchant-mobile-nav'
+import NotificationBell from '@/components/notification-bell'
 import './merchant.css'
 
 export default function DashboardShell({
@@ -179,9 +179,7 @@ export default function DashboardShell({
                 />
               </div>
 
-              <button className="btn-icon-round ml-auto">
-                <Bell size={16} />
-              </button>
+              <NotificationBell />
             </header>
 
             <main className="wd-merchant-main flex-1 min-w-0" data-merchant-route={pathname.split('/')[1]}><ErrorBoundary>{children}</ErrorBoundary></main>
