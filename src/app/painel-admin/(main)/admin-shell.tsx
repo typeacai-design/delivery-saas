@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { LayoutDashboard, Users, BarChart3, Settings, Shield, LogOut, Store, DollarSign, Menu, X } from 'lucide-react'
+import { LayoutDashboard, Users, BarChart3, Settings, Shield, LogOut, Store, DollarSign, Menu, X, Bell } from 'lucide-react'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 
@@ -10,6 +10,7 @@ const navItems = [
   { href: '/painel-admin/lojistas', label: 'Lojistas', mobileLabel: 'Lojistas', icon: Users },
   { href: '/painel-admin/faturamento', label: 'Cobranças', mobileLabel: 'Cobranças', icon: DollarSign },
   { href: '/painel-admin/relatorios', label: 'Relatórios', mobileLabel: 'Relatórios', icon: BarChart3 },
+  { href: '/painel-admin/notificacoes', label: 'Avisos', mobileLabel: 'Avisos', icon: Bell },
   { href: '/painel-admin/configuracoes', label: 'Configurações', icon: Settings },
   { href: '/painel-admin/configuracoes?tab=admin', label: 'Perfil e segurança', icon: Shield },
 ]
