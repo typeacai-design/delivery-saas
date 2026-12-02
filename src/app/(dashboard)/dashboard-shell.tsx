@@ -157,7 +157,7 @@ export default function DashboardShell({
           </aside>
 
           <div className="app-content">
-            <header className="wd-shell-toolbar glass px-3 sm:px-5 py-2.5 sm:py-3 flex items-center gap-2 sm:gap-4 sticky top-0 z-30 mb-2 sm:mb-3">
+            <header className="wd-shell-toolbar max-md:flex! glass px-3 sm:px-5 py-2.5 sm:py-3 flex items-center gap-2 sm:gap-4 sticky top-0 z-30 mb-2 sm:mb-3">
               <div className="lg:hidden flex items-center gap-2 shrink-0">
                 <div
                   className="size-7 sm:size-8 rounded-xl flex items-center justify-center text-white font-bold text-[11px]"
@@ -165,7 +165,7 @@ export default function DashboardShell({
                 >
                   {initials}
                 </div>
-                <span className="font-display text-sm sm:text-base whitespace-nowrap" style={{ color: 'var(--ink)' }}>
+                <span className="hidden font-display text-sm sm:block sm:text-base whitespace-nowrap" style={{ color: 'var(--ink)' }}>
                   We Delivery
                 </span>
               </div>

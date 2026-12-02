@@ -174,31 +174,23 @@ export default function Chamados({ admin = false, inicial = '' }: { admin?: bool
     }
   }
 
+  useEffect(() => {
+    const chamado = lista.find(item => item.id === id)
+    if (chamado) setAba(finalizado(chamado.status) ? 'finalizados' : 'abertos')
+  }, [id, lista])
+
   const chamados = lista.filter(chamado => finalizado(chamado.status) === (aba === 'finalizados')
     && (!loja || chamado.tenants?.nome === loja))
   const lojas = [...new Set(lista.flatMap(chamado => chamado.tenants?.nome ? [chamado.tenants.nome] : []))].sort()
   const fechado = detalhe?.status === 'fechado' || detalhe?.status === 'cancelado'
 
-  return (
-    <section className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-semibold">{admin ? 'Chamados' : 'Suporte'}</h1>
-        {!admin && !novo && (
-          <button className="btn-primary" type="button" disabled={ocupado} onClick={() => { selecionar(''); setNovo(true) }}>
-            <Plus size={16} aria-hidden="true" /> Novo chamado
-          </button>
-        )}
-      </div>
-      {erro && <p role="alert" className="text-sm text-red-700">{erro}</p>}
-      {novo && <Formulario ocupado={ocupado} cancelar={() => setNovo(false)} salvar={criar} />}
-
-      {!novo && id && (
-        <div className="glass-soft space-y-4 rounded-2xl p-4 sm:p-6">
-          <button type="button" className="btn-secondary" disabled={ocupado} onClick={() => selecionar('')}>Voltar aos chamados</button>
+  const painelDetalhe = id && (
+    <div className="glass-soft space-y-4 rounded-2xl p-4 sm:p-6">
+          {admin && <button type="button" className="btn-secondary" disabled={ocupado} onClick={() => selecionar('')}>Voltar aos chamados</button>}
           {detalhe?.id === id ? (
             <>
               <div>
-                <h2 className="text-lg font-semibold">{detalhe.assunto}</h2>
+                {admin && <h2 className="text-lg font-semibold">{detalhe.assunto}</h2>}
                 <p className="text-sm">{statusChamado[detalhe.status]} · {categorias[detalhe.categoria]}</p>
                 {admin && detalhe.tenants && <p className="text-sm">Loja: {detalhe.tenants.nome}</p>}
                 {detalhe.afetado && <p className="text-sm">Afetado: {detalhe.afetado}</p>}
@@ -261,13 +253,28 @@ export default function Chamados({ admin = false, inicial = '' }: { admin?: bool
             </>
           ) : !erro && <p role="status">Carregando chamado…</p>}
         </div>
-      )}
+  )
 
-      {!novo && !id && (
+  return (
+    <section className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-2xl font-semibold">{admin ? 'Chamados' : 'Suporte'}</h1>
+        {!admin && !novo && (
+          <button className="btn-primary" type="button" disabled={ocupado} onClick={() => { selecionar(''); setNovo(true) }}>
+            <Plus size={16} aria-hidden="true" /> Novo chamado
+          </button>
+        )}
+      </div>
+      {erro && <p role="alert" className="text-sm text-red-700">{erro}</p>}
+      {novo && <Formulario ocupado={ocupado} cancelar={() => setNovo(false)} salvar={criar} />}
+
+      {!novo && id && admin && painelDetalhe}
+
+      {!novo && (!admin || !id) && (
         <>
           <div className="flex flex-wrap gap-2" aria-label="Filtrar chamados">
-            <button className={aba === 'abertos' ? 'btn-primary' : 'btn-secondary'} type="button" aria-pressed={aba === 'abertos'} onClick={() => setAba('abertos')}>Abertos</button>
-            <button className={aba === 'finalizados' ? 'btn-primary' : 'btn-secondary'} type="button" aria-pressed={aba === 'finalizados'} onClick={() => setAba('finalizados')}>Finalizados</button>
+            <button className={aba === 'abertos' ? 'btn-primary' : 'btn-secondary'} type="button" aria-pressed={aba === 'abertos'} onClick={() => { setAba('abertos'); selecionar('') }}>Abertos</button>
+            <button className={aba === 'finalizados' ? 'btn-primary' : 'btn-secondary'} type="button" aria-pressed={aba === 'finalizados'} onClick={() => { setAba('finalizados'); selecionar('') }}>{admin ? 'Finalizados' : 'Resolvidos'}</button>
             {admin && <select aria-label="Loja" value={loja} onChange={event => setLoja(event.target.value)}>
               <option value="">Todas as lojas</option>
               {lojas.map(nome => <option key={nome}>{nome}</option>)}
@@ -277,12 +284,18 @@ export default function Chamados({ admin = false, inicial = '' }: { admin?: bool
             <div className="grid gap-2">
               {!chamados.length && !erro && <p className="glass-soft rounded-2xl p-4">Nenhum chamado {aba === 'abertos' ? 'aberto' : 'finalizado'}.</p>}
               {chamados.map(chamado => (
-                <button key={chamado.id} type="button" onClick={() => selecionar(chamado.id)}
-                  className="glass-soft grid w-full gap-1 rounded-2xl p-4 text-left hover:bg-white/70">
-                  <span className="font-semibold">{chamado.assunto}</span>
-                  <span className="text-sm">{chamado.tenants?.nome && chamado.tenants.nome + ' · '}{categorias[chamado.categoria]} · {statusChamado[chamado.status]}</span>
-                  <span className="text-xs">{formatBrasilia(chamado.created_at, 'datetime')}</span>
-                </button>
+                <div key={chamado.id}>
+                  <button type="button" onClick={() => selecionar(id === chamado.id ? '' : chamado.id)}
+                    aria-expanded={admin ? undefined : id === chamado.id}
+                    className="glass-soft grid w-full gap-1 rounded-2xl p-4 text-left hover:bg-white/70">
+                    <span className="font-semibold">{chamado.assunto}</span>
+                    {admin && <>
+                      <span className="text-sm">{chamado.tenants?.nome && chamado.tenants.nome + ' · '}{categorias[chamado.categoria]} · {statusChamado[chamado.status]}</span>
+                      <span className="text-xs">{formatBrasilia(chamado.created_at, 'datetime')}</span>
+                    </>}
+                  </button>
+                  {!admin && id === chamado.id && painelDetalhe}
+                </div>
               ))}
             </div>
           )}
