@@ -1,10 +1,13 @@
 'use client'
 
+import BuscaPainel from '@/components/busca-painel'
+import NotificationBell from '@/components/notification-bell'
+
 import { brasiliaWall,brasiliaDay,brasiliaInstant,civilDayShift } from '@/lib/brasilia'
 import { useState, useEffect } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { activeTenantId } from '@/lib/active-tenant-client'
-import { Copy, ShoppingCart, Check, ArrowUpRight, TrendingUp, Calendar, Power, Store, Plus, ExternalLink, BellRing, ChevronRight, X } from 'lucide-react'
+import { Copy, ShoppingCart, Check, ArrowUpRight, TrendingUp, Calendar, Power, Store, Plus, ExternalLink, BellRing, ChevronRight, X, Headset } from 'lucide-react'
 import Link from 'next/link'
 import MerchantDisclosure from '@/components/merchant-disclosure'
 import { formatCurrency } from '@/lib/utils'
@@ -394,6 +397,13 @@ export default function VisaoGeralPage() {
       <section className="wd-mobile-home">
         <header className="wd-top">
           <div className="wd-brand"><span className="wd-logo">{logoLoja ? <img src={logoLoja} alt={`Logo de ${nomeLoja}`} /> : <Store size={22} aria-hidden="true" />}</span><div><strong>{nomeLoja}</strong><small>We Delivery · Painel da loja</small></div></div>
+          <div className="relative z-20 mt-3 flex items-center gap-2">
+            <BuscaPainel />
+            <div className="ml-auto flex shrink-0 items-center gap-2">
+              <Link href="/suporte" className="btn-icon-round" aria-label="Suporte"><Headset size={16} aria-hidden="true" /></Link>
+              <NotificationBell />
+            </div>
+          </div>
           <div className="wd-store-bar"><span className="wd-status" data-open={lojaEstaAberta}><span className="wd-dot" />Loja {lojaEstaAberta ? 'aberta' : 'fechada'}</span><button type="button" className="wd-store-toggle" onClick={lojaEstaAberta ? fecharLoja : abrirLoja} disabled={toggleLoading}>{toggleLoading ? 'Aguarde…' : lojaEstaAberta ? 'Fechar loja' : 'Abrir loja'}</button></div>
           {(horarioMsg || temOverride) && <p className="wd-store-hours">{horarioMsg}{temOverride ? ' · Alterada manualmente até o próximo horário programado' : ''}</p>}
         </header>

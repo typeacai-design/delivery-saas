@@ -1,5 +1,7 @@
 'use client'
 
+import { useSearchParams } from 'next/navigation'
+
 import { brasiliaDay } from '@/lib/brasilia'
 import { formatBrasilia } from '@/lib/brasilia'
 import { useEffect, useMemo, useState, useRef } from 'react'
@@ -17,8 +19,9 @@ import { useMerchantMobile } from '@/lib/use-merchant-mobile'
 type Tab = 'cashflow'|'accounts'|'payments'
 
 function abaInicial(): Tab {
-  return typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('aba') === 'contas'
-    ? 'accounts' : 'cashflow'
+  const aba = typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('aba') : null
+  if (aba === 'pagamentos') return 'payments'
+  return aba === 'contas' ? 'accounts' : 'cashflow'
 }
 type Order = { id:string; codigo:string|null; created_at:string; valor_total:number; taxa_entrega:number; forma_pagamento:string; status:string; pago:boolean|null; sessao_mesa_id?:string|null }
 type Expense = { id:string; nome:string; valor:number; dia_vencimento?:number|null; recorrencia?:string|null; created_at:string; pago:boolean|null }
@@ -31,9 +34,10 @@ const tabs = [
 ] as const
 
 export default function FinanceiroPage(){
+ const aba = useSearchParams().get('aba')
  const mobile=useMerchantMobile(),[mounted,setMounted]=useState(false)
  useEffect(()=>setMounted(true),[])
- return !mounted ? <div className="hint p-8">Carregando dados financeiros…</div> : mobile ? <MobileFinance/> : <DesktopFinance/>
+ return !mounted ? <div className="hint p-8">Carregando dados financeiros…</div> : mobile ? <MobileFinance key={aba}/> : <DesktopFinance key={aba}/>
 }
 function DesktopFinance(){
   const { error: toastError, success: toastSuccess } = useToast()

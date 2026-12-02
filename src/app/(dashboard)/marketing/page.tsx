@@ -3,6 +3,7 @@
 import { brasiliaDay,civilDayShift } from '@/lib/brasilia'
 import { formatBrasilia } from '@/lib/brasilia'
 import { useState, useEffect } from 'react'
+import { useSearchParams } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { activeTenantId } from '@/lib/active-tenant-client'
 import {
@@ -22,6 +23,10 @@ type Periodo = '7d' | '15d' | '30d' | 'custom'
 export default function MarketingPage() {
   const { error: toastError, success: toastSuccess } = useToast()
   const [tab, setTab] = useState<Tab>('clientes')
+  const abaBusca = useSearchParams().get('tab')
+  useEffect(() => {
+    if ((['clientes', 'fidelidade', 'carrinho', 'cupons', 'avaliacoes'] as readonly string[]).includes(abaBusca ?? '')) setTab(abaBusca as Tab)
+  }, [abaBusca])
   const [loading, setLoading] = useState(true)
   const [clientes, setClientes] = useState<any[]>([])
   const [topClientes, setTopClientes] = useState<any[]>([])
@@ -123,7 +128,12 @@ export default function MarketingPage() {
           return (
             <button
               key={t.id}
-              onClick={() => setTab(t.id)}
+              onClick={() => {
+                setTab(t.id)
+                const url = new URL(window.location.href)
+                url.searchParams.set('tab', t.id)
+                window.history.replaceState(null, '', url)
+              }}
               className="flex min-h-20 flex-col items-start justify-center gap-2 px-4 py-3 rounded-2xl text-sm font-medium transition text-left"
               style={
                 active

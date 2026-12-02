@@ -2,6 +2,7 @@
 
 import { brasiliaDay } from '@/lib/brasilia'
 import { useState, useEffect } from 'react'
+import { useSearchParams } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { activeTenantId } from '@/lib/active-tenant-client'
 import {
@@ -51,6 +52,26 @@ export default function ClientesPage() {
   const [refreshKey, setRefreshKey] = useState(0)
   const [showModal, setShowModal] = useState(false)
   const [editing, setEditing] = useState<Cliente | null>(null)
+  const clienteBusca = useSearchParams().get('buscarCliente')
+
+  useEffect(() => {
+    if (!clienteBusca) return
+    let cancelado = false
+    async function abrirCliente() {
+      const loja = await activeTenantId()
+      if (!loja || cancelado) return
+      const { data } = await createClient().from('clientes').select('*')
+        .eq('tenant_id', loja).eq('id', clienteBusca).eq('ativo', true)
+        .not('nome', 'ilike', '%[dup-%').maybeSingle()
+      if (data && !cancelado) {
+        setEditing(data)
+        setShowModal(true)
+        window.history.replaceState(null, '', '/clientes')
+      }
+    }
+    void abrirCliente()
+    return () => { cancelado = true }
+  }, [clienteBusca])
   const supabase = createClient()
 
   useEffect(() => { loadData() }, [refreshKey])

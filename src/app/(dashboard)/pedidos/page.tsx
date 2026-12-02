@@ -7,6 +7,7 @@ import { chargedProductBase, savedItemTotal } from '@/lib/product-pricing'
 
 import { useState, useEffect, useRef, useCallback } from 'react'
 import Link from 'next/link'
+import { useSearchParams } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { Clock, Check, Truck, X, ChevronRight, Plus, MessageCircle, ChevronDown, ChevronUp, Printer, Tag, Pencil, Save, Trash2, Search, AlertTriangle, Percent, Copy, Star, Activity, History, ChefHat, Bell, Bike, MapPin, Home, Utensils, Volume2, VolumeX } from 'lucide-react'
 import { Pedido, PedidoStatus } from '@/types'
@@ -422,6 +423,7 @@ export default function PedidosPage() {
   const [sessoesMesa, setSessoesMesa] = useState<any[]>([])
   // ENTRA DIRETO NA SUBSEÇÃO "NOVO" + FILTRO "HOJE"
   const [selectedPedido, setSelectedPedido] = useState<Pedido | null>(null)
+  const pedidoBusca = useSearchParams().get('buscarPedido')
   const [itensPedido, setItensPedido] = useState<any[]>([])
   const [motoboys, setMotoboys] = useState<any[]>([])
   const [novosPedidosCount, setNovosPedidosCount] = useState(0)
@@ -1159,14 +1161,36 @@ export default function PedidosPage() {
     return () => { document.body.style.overflow = previousOverflow; document.removeEventListener('keydown', onKey); window.scrollTo(0, scrollY); previousFocus?.focus({ preventScroll: true }) }
   }, [modalEditarAberto])
 
-  const loadDetalhesPedido = async (pedido: Pedido) => {
+  const loadDetalhesPedido = async (pedido: Pedido, signal?: AbortSignal) => {
     setSelectedPedido(pedido)
-    const { data } = await supabase
-      .from('pedido_itens')
-      .select('*')
-      .eq('pedido_id', pedido.id)
-    setItensPedido(data || [])
+    const query = supabase.from('pedido_itens').select('*').eq('pedido_id', pedido.id)
+    const { data } = await (signal ? query.abortSignal(signal) : query)
+    if (!signal?.aborted) setItensPedido(data || [])
   }
+
+  useEffect(() => {
+    if (!pedidoBusca) return
+    const controle = new AbortController()
+    async function abrirPedido() {
+      try {
+        const response = await fetch('/api/pedidos/list?id=' + encodeURIComponent(pedidoBusca!), {
+          cache: 'no-store', signal: controle.signal,
+        })
+        const dados = await response.json()
+        if (!controle.signal.aborted && response.ok && dados.pedidos?.[0]) {
+          setItensPedido([])
+          await loadDetalhesPedido(dados.pedidos[0], controle.signal)
+        } else if (!controle.signal.aborted) {
+          toastError('Pedido indisponível.')
+        }
+      } catch {
+        if (!controle.signal.aborted) toastError('Não foi possível abrir o pedido.')
+      }
+    }
+    void abrirPedido()
+    return () => controle.abort()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pedidoBusca])
 
   const toggleDetalhes = (pedidoId: string) => {
     setDetalhesExpandidos(prev => {
@@ -1969,7 +1993,10 @@ export default function PedidosPage() {
                   <h2 className="text-xl font-bold">Pedido {formatarCodigoPedido(selectedPedido.id, selectedPedido.data_criacao, (selectedPedido as any).codigo)}</h2>
                   <p className="text-gray-500">{formatDateFull(selectedPedido.data_criacao)}</p>
                 </div>
-                <button onClick={() => setSelectedPedido(null)} className="text-gray-400 hover:text-gray-600">
+                <button onClick={() => {
+                  setSelectedPedido(null)
+                  if (pedidoBusca) window.history.replaceState(null, '', '/pedidos')
+                }} className="text-gray-400 hover:text-gray-600">
                   <X className="w-6 h-6" />
                 </button>
               </div>

@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect } from 'react'
+import { useSearchParams } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { activeTenantId } from '@/lib/active-tenant-client'
 import {
@@ -52,6 +53,12 @@ const PALETAS_FICTICIAS = [
 export default function CardapioPage() {
   const { error: toastError } = useToast()
   const [tab, setTab] = useState<Tab>('design')
+  const parametros = useSearchParams()
+  const abaBusca = parametros.get('tab')
+  const produtoBusca = parametros.get('buscarProduto')
+  useEffect(() => {
+    if ((['design', 'produtos', 'complementos'] as readonly string[]).includes(abaBusca ?? '')) setTab(abaBusca as Tab)
+  }, [abaBusca, produtoBusca])
   const supabase = createClient()
 
   const tabs = [
@@ -84,7 +91,13 @@ export default function CardapioPage() {
             <button
               key={t.id}
               aria-selected={active}
-              onClick={() => setTab(t.id)}
+              onClick={() => {
+                setTab(t.id)
+                const url = new URL(window.location.href)
+                url.searchParams.set('tab', t.id)
+                url.searchParams.delete('buscarProduto')
+                window.history.replaceState(null, '', url)
+              }}
               className="flex items-center gap-2 px-4 py-2 rounded-2xl text-sm font-medium transition whitespace-nowrap"
               style={
                 active
@@ -110,7 +123,7 @@ export default function CardapioPage() {
       </div>
 
       {tab === 'design' && <DesignTab />}
-      {tab === 'produtos' && <ProdutosTab />}
+      {tab === 'produtos' && <ProdutosTab produtoBusca={produtoBusca} />}
       {tab === 'complementos' && <ComplementosTab />}
     </div>
   )
@@ -188,7 +201,7 @@ function AssetUpload({ tipo, titulo, url, onChanged, slug, slot = 0 }: { tipo: '
   const inputId = 'cardapio-' + tipo + '-' + slot + '-input'
   return <div className="wd-asset-tile glass p-6"><div className="eyebrow mb-1">Identidade visual</div><h2 className="text-lg font-semibold mb-4">{titulo}</h2><button type="button" onClick={() => document.getElementById(inputId)?.click()} className="w-full min-h-36 rounded-2xl border-2 border-dashed flex items-center justify-center overflow-hidden">{url ? <img src={url} alt={titulo} className={tipo === 'banner' ? 'w-full h-40 object-cover' : 'size-28 object-contain'} /> : <span className="hint">{uploading ? 'Enviando...' : 'Clique para enviar'}</span>}</button><input id={inputId} className="hidden" type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => { const f = e.target.files?.[0]; if (f) upload(f); e.currentTarget.value = '' }} />{url && <button type="button" onClick={async () => { setUploading(true); const r = await fetch('/api/upload-cardapio-asset?tipo=' + tipo + '&slot=' + slot, { method: 'DELETE' }); if (r.ok) onChanged(''); setUploading(false) }} disabled={uploading} className="mt-3 text-sm text-red-600">Remover imagem</button>}{error && <p className="text-sm text-red-600 mt-2">{error}</p>}<p className="hint text-xs mt-2">{tipo === 'banner' ? '1080 x 600 px' : '1080 x 1080 px'} - JPG, PNG ou WebP - ate 5MB.</p></div>
 }
-function ProdutosTab() {
+function ProdutosTab({ produtoBusca }: { produtoBusca: string | null }) {
   const { error: toastError } = useToast()
   const [categorias, setCategorias] = useState<any[]>([])
   const [produtos, setProdutos] = useState<Record<string, any[]>>({})
@@ -204,6 +217,24 @@ function ProdutosTab() {
   const supabase = createClient()
 
   useEffect(() => { loadData() }, [])
+
+  useEffect(() => {
+    if (!produtoBusca) return
+    let cancelado = false
+    async function abrirProduto() {
+      const loja = await activeTenantId()
+      if (!loja || cancelado) return
+      const { data } = await createClient().from('produtos').select('*')
+        .eq('tenant_id', loja).eq('id', produtoBusca).maybeSingle()
+      if (data && !cancelado) {
+        setEditingProduto(data)
+        setShowProdModal(true)
+        window.history.replaceState(null, '', '/cardapio?tab=produtos')
+      }
+    }
+    void abrirProduto()
+    return () => { cancelado = true }
+  }, [produtoBusca])
 
   const loadData = async () => {
     const { data: user } = await supabase.auth.getUser()
