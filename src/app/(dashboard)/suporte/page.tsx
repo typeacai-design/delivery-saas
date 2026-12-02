@@ -1,107 +1,186 @@
 'use client'
 
+import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { ChevronDown, Plus } from 'lucide-react'
+import { areasSuporte, imagensSuporte, limiteAnexosSuporte } from '@/lib/suporte'
 import { formatBrasilia } from '@/lib/brasilia'
-import { useState, useEffect } from 'react'
-import { HelpCircle, Plus } from 'lucide-react'
+
+type Ticket = {
+  id: string
+  assunto: string
+  descricao: string
+  area: string | null
+  afetado: 'cliente' | 'lojista' | null
+  status: 'aberto' | 'em_andamento' | 'resolvido' | 'fechado' | 'cancelado'
+  resposta_admin: string | null
+  anexos: string[]
+  created_at: string
+}
+
+const aberto = (ticket: Ticket) => ['aberto', 'em_andamento'].includes(ticket.status)
+const statusLabel = { aberto: 'Aberto', em_andamento: 'Em andamento', resolvido: 'Resolvido', fechado: 'Encerrado', cancelado: 'Cancelado' }
 
 export default function SuportePage() {
-  const [tickets, setTickets] = useState<any[]>([])
+  const [tickets, setTickets] = useState<Ticket[]>([])
+  const [tab, setTab] = useState<'abertos' | 'resolvidos'>('abertos')
   const [showForm, setShowForm] = useState(false)
-  const [form, setForm] = useState({ assunto: '', descricao: '', categoria: 'duvida', prioridade: 'normal' })
+  const [ocupado, setOcupado] = useState(false)
+  const [carregando, setCarregando] = useState(true)
+  const [erro, setErro] = useState('')
+  const [alvo, setAlvo] = useState('')
+  const [expandido, setExpandido] = useState('')
+  const carregar = useCallback(async (signal?: AbortSignal) => {
+    try {
+      const res = await fetch('/api/tickets', { cache: 'no-store', signal })
+      if (!res.ok) throw new Error()
+      const data = await res.json()
+      if (signal?.aborted) return
+      const alvoUrl = new URLSearchParams(window.location.search).get('chamado')
+      const lista: Ticket[] = data.tickets
+      setTickets(lista)
+      if (alvoUrl) setAlvo(alvoUrl)
+    } catch {
+      if (!signal?.aborted) setErro('Não foi possível carregar os chamados.')
+    } finally {
+      if (!signal?.aborted) setCarregando(false)
+    }
+  }, [])
 
-  useEffect(() => { carregar() }, [])
+  useEffect(() => {
+    const controller = new AbortController()
+    void carregar(controller.signal)
+    return () => controller.abort()
+  }, [carregar])
 
-  async function carregar() {
-    const res = await fetch('/api/tickets')
-    const data = await res.json()
-    setTickets(data.tickets || [])
+  useEffect(() => {
+    const ticket = tickets.find(item => item.id === alvo)
+    if (!ticket) return
+    setTab(aberto(ticket) ? 'abertos' : 'resolvidos')
+    setExpandido(ticket.id)
+  }, [alvo, tickets])
+
+  async function enviar(init: RequestInit) {
+    setOcupado(true)
+    setErro('')
+    try {
+      const res = await fetch('/api/tickets', init)
+      if (!res.ok) {
+        const data = await res.json().catch(() => null)
+        throw new Error(data?.error || 'Não foi possível salvar o chamado.')
+      }
+      if (init.method === 'POST') {
+        setShowForm(false)
+        setTab('abertos')
+      }
+      await carregar()
+    } catch (error) {
+      setErro(error instanceof Error ? error.message : 'Não foi possível salvar o chamado.')
+    } finally {
+      setOcupado(false)
+    }
   }
 
-  async function abrir() {
-    await fetch('/api/tickets', {
-      method: 'POST',
+  function abrir(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const form = new FormData(event.currentTarget)
+    const files = form.getAll('imagens').filter((item): item is File => item instanceof File && item.size > 0)
+    if (files.length > 3 || files.some(file => !imagensSuporte.includes(file.type)) ||
+        files.reduce((size, file) => size + file.size, 0) > limiteAnexosSuporte) {
+      setErro('Envie até 3 imagens PNG, JPEG ou WebP, com até 3 MB no total.')
+      return
+    }
+    void enviar({ method: 'POST', body: form })
+  }
+
+  function alterar(ticket: Ticket, status: 'cancelado' | 'fechado') {
+    void enviar({
+      method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(form)
+      body: JSON.stringify({ id: ticket.id, status }),
     })
-    setForm({ assunto: '', descricao: '', categoria: 'duvida', prioridade: 'normal' })
-    setShowForm(false)
-    carregar()
   }
+
+  const visiveis = tickets.filter(ticket => aberto(ticket) === (tab === 'abertos'))
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <div className="eyebrow mb-2">Suporte</div>
-          <h1 className="text-2xl font-semibold">Tickets</h1>
-          <p className="wd-redundant hint mt-1">Abra um ticket e o admin responderá por aqui</p>
-        </div>
-        <button onClick={() => setShowForm(!showForm)} className="btn-primary">
-          <Plus size={16} /> Novo ticket
+    <div className="space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-2xl font-semibold">Chamados de suporte</h1>
+        <button type="button" onClick={() => setShowForm(value => !value)} className="btn-primary" aria-expanded={showForm}>
+          <Plus size={16} aria-hidden="true" /> Novo chamado
         </button>
       </div>
 
+      {erro && <p role="alert" className="rounded-xl bg-red-50 p-3 text-red-800">{erro}</p>}
       {showForm && (
-        <div className="glass-soft p-6 rounded-2xl space-y-3">
-          <input
-            placeholder="Assunto"
-            value={form.assunto}
-            onChange={e => setForm({ ...form, assunto: e.target.value })}
-            className="w-full px-3 py-2 border rounded-xl"
-          />
-          <textarea
-            placeholder="Descreva seu problema ou dúvida..."
-            value={form.descricao}
-            onChange={e => setForm({ ...form, descricao: e.target.value })}
-            rows={4}
-            className="w-full px-3 py-2 border rounded-xl"
-          />
-          <div className="grid grid-cols-2 gap-2">
-            <select value={form.categoria} onChange={e => setForm({ ...form, categoria: e.target.value })} className="px-3 py-2 border rounded-xl">
-              <option value="duvida">Dúvida</option>
-              <option value="bug">Bug</option>
-              <option value="billing">Cobrança</option>
-              <option value="sugestao">Sugestão</option>
-            </select>
-            <select value={form.prioridade} onChange={e => setForm({ ...form, prioridade: e.target.value })} className="px-3 py-2 border rounded-xl">
-              <option value="baixa">Baixa</option>
-              <option value="normal">Normal</option>
-              <option value="alta">Alta</option>
-              <option value="urgente">Urgente</option>
-            </select>
+        <form onSubmit={abrir} className="glass-soft space-y-4 rounded-2xl p-4 sm:p-6">
+          <div className="grid gap-3 sm:grid-cols-2">
+            <label className="grid gap-1">Onde aconteceu?
+              <select name="area" required defaultValue=""><option value="" disabled>Selecione a área</option>
+                {areasSuporte.map(area => <option key={area}>{area}</option>)}
+              </select>
+            </label>
+            <label className="grid gap-1">Quem foi afetado?
+              <select name="afetado" required defaultValue="">
+                <option value="" disabled>Selecione quem foi afetado</option>
+                <option value="lojista">Lojista ou equipe</option><option value="cliente">Cliente final</option>
+              </select>
+            </label>
+            <label className="grid gap-1">Tipo de chamado
+              <select name="categoria" defaultValue="duvida">
+                <option value="duvida">Dúvida</option><option value="bug">Problema ou bug</option>
+                <option value="billing">Cobrança</option><option value="sugestao">Sugestão de melhoria</option>
+              </select>
+            </label>
+            <label className="grid gap-1">Prioridade
+              <select name="prioridade" defaultValue="normal">
+                <option value="baixa">Baixa</option><option value="normal">Normal</option>
+                <option value="alta">Alta</option><option value="urgente">Urgente</option>
+              </select>
+            </label>
           </div>
-          <button onClick={abrir} className="btn-primary">Abrir ticket</button>
-        </div>
+          <label className="grid gap-1">Título
+            <input name="assunto" required maxLength={150} />
+          </label>
+          <label className="grid gap-1">Descrição
+            <textarea name="descricao" required rows={4} maxLength={5000} placeholder="Conte o que aconteceu e quais passos levaram ao problema." />
+          </label>
+          <label className="grid gap-1 text-sm">Imagens (opcional, até 3 MB no total)
+            <input name="imagens" type="file" accept={imagensSuporte.join(',')} multiple />
+          </label>
+          <button type="submit" disabled={ocupado} className="btn-primary">{ocupado ? 'Salvando…' : 'Enviar chamado'}</button>
+        </form>
       )}
 
-      <div className="space-y-3">
-        {tickets.length === 0 ? (
-          <div className="glass-soft p-12 text-center rounded-2xl">
-            <HelpCircle className="w-12 h-12 mx-auto mb-3 text-gray-300" />
-            <p className="text-gray-500">Nenhum ticket aberto</p>
-          </div>
-        ) : tickets.map(t => (
-          <div key={t.id} className="glass-soft p-4 rounded-2xl">
-            <div className="flex items-start justify-between mb-2">
-              <h3 className="font-semibold">{t.assunto}</h3>
-              <span className={`text-xs px-2 py-1 rounded-full ${
-                t.status === 'aberto' ? 'bg-yellow-100 text-yellow-700' :
-                t.status === 'em_andamento' ? 'bg-blue-100 text-blue-700' :
-                t.status === 'resolvido' ? 'bg-green-100 text-green-700' :
-                'bg-gray-100 text-gray-700'
-              }`}>{t.status}</span>
-            </div>
-            <p className="text-sm text-gray-600">{t.descricao}</p>
-            {t.resposta_admin && (
-              <div className="mt-3 p-3 bg-blue-50 rounded-xl">
-                <p className="text-xs font-semibold text-blue-900 mb-1">Resposta do suporte:</p>
-                <p className="text-sm text-blue-900">{t.resposta_admin}</p>
-              </div>
-            )}
-            <p className="text-xs text-gray-400 mt-2">{formatBrasilia(t.created_at,'datetime')}</p>
-          </div>
-        ))}
+      <div className="flex gap-2" role="group" aria-label="Situação dos chamados">
+        <button type="button" aria-pressed={tab === 'abertos'} className={tab === 'abertos' ? 'btn-primary' : 'glass rounded-xl px-3'} onClick={() => setTab('abertos')}>Abertos</button>
+        <button type="button" aria-pressed={tab === 'resolvidos'} className={tab === 'resolvidos' ? 'btn-primary' : 'glass rounded-xl px-3'} onClick={() => setTab('resolvidos')}>Resolvidos</button>
       </div>
+
+      {carregando && <p role="status">Carregando chamados…</p>}
+      {!carregando && !erro && !visiveis.length && <p className="glass-soft rounded-2xl p-5">Nenhum chamado nesta aba.</p>}
+      <ul className="space-y-2">
+        {visiveis.map(ticket => (
+          <li key={ticket.id} className="glass-soft rounded-2xl">
+            <h2>
+              <button type="button" aria-expanded={expandido === ticket.id} aria-controls={`chamado-${ticket.id}`} onClick={() => setExpandido(atual => atual === ticket.id ? '' : ticket.id)}
+                className="flex w-full items-center justify-between gap-2 rounded-2xl p-4 text-left font-semibold">
+                {ticket.assunto}<ChevronDown size={16} aria-hidden="true" className={expandido === ticket.id ? 'shrink-0 rotate-180' : 'shrink-0'} />
+              </button>
+            </h2>
+            <div id={`chamado-${ticket.id}`} hidden={expandido !== ticket.id} className="space-y-3 px-4 pb-4 text-sm">
+              <p className="whitespace-pre-wrap break-words">{ticket.descricao}</p>
+              <p className="hint">{[statusLabel[ticket.status], ticket.area, ticket.afetado === 'cliente' ? 'Cliente final' : ticket.afetado && 'Lojista ou equipe', formatBrasilia(ticket.created_at, 'datetime')].filter(Boolean).join(' · ')}</p>
+              {ticket.resposta_admin && <div className="rounded-xl bg-blue-50 p-3 text-blue-900"><strong>Resposta do suporte</strong><p className="whitespace-pre-wrap break-words">{ticket.resposta_admin}</p></div>}
+              {ticket.anexos.map((url, i) => <a key={url} href={url} target="_blank" rel="noopener noreferrer" className="mr-3 inline-block underline">Imagem {i + 1}</a>)}
+              {aberto(ticket) && <div className="flex flex-wrap gap-2">
+                <button type="button" disabled={ocupado} className="glass rounded-xl px-3 py-2 text-red-800" onClick={() => alterar(ticket, 'cancelado')}>Cancelar chamado</button>
+                <button type="button" disabled={ocupado} className="glass rounded-xl px-3 py-2" onClick={() => alterar(ticket, 'fechado')}>Encerrar chamado</button>
+              </div>}
+            </div>
+          </li>
+        ))}
+      </ul>
     </div>
   )
 }

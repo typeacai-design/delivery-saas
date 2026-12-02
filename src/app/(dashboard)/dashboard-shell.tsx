@@ -1,6 +1,7 @@
 'use client'
 
 import NotificationBell from '@/components/notification-bell'
+import MerchantSearch from '@/components/merchant-search'
 import { useEffect, useState } from 'react'
 import { usePathname, useRouter } from 'next/navigation'
 import Link from 'next/link'
@@ -12,7 +13,7 @@ import {
   Settings,
   BarChart3,
   LogOut,
-  Search,
+  Headset,
   Megaphone,
   CreditCard,
   Users,
@@ -164,22 +165,18 @@ export default function DashboardShell({
                 >
                   {initials}
                 </div>
-                <span className="font-display text-sm sm:text-base whitespace-nowrap" style={{ color: 'var(--ink)' }}>
+                <span className="hidden font-display text-sm sm:block sm:text-base whitespace-nowrap" style={{ color: 'var(--ink)' }}>
                   We Delivery
                 </span>
               </div>
 
-              <div className="flex-1 relative hidden sm:block">
-                <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4" style={{ color: 'var(--ink-faint)' }} />
-                <input
-                  type="search"
-                  placeholder="Buscar pedido, produto, cliente…"
-                  className="pl-11"
-                  style={{ color: 'var(--ink)' }}
-                />
+              <MerchantSearch />
+              <div className="ml-auto flex shrink-0 items-center gap-2">
+                <NotificationBell />
+                <Link href="/suporte" aria-label="Suporte" title="Suporte" className="btn-icon-round">
+                  <Headset size={16} aria-hidden="true" />
+                </Link>
               </div>
-
-              <NotificationBell />
             </header>
 
             <main className="wd-merchant-main flex-1 min-w-0" data-merchant-route={pathname.split('/')[1]}><ErrorBoundary>{children}</ErrorBoundary></main>

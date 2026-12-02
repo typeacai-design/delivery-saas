@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Bell, Check, Info, OctagonAlert, TriangleAlert, X } from 'lucide-react'
+import { Bell, Check, ChevronDown, Info, OctagonAlert, TriangleAlert, X } from 'lucide-react'
 
 type Aviso = { id: string; tipo: string; titulo: string; mensagem: string; link_url: string | null; created_at: string; lida: boolean }
 const TIPOS = {
@@ -79,7 +79,7 @@ export default function NotificationBell() {
   }
 
   return (
-    <div ref={ref} className="ml-auto relative">
+    <div ref={ref} className="relative">
       <button type="button" className="btn-icon-round relative" aria-label={naoLidas ? `Avisos, ${naoLidas} não lidos` : 'Avisos'} aria-expanded={aberto} onClick={abrirSino}>
         <Bell size={16} />
         {naoLidas > 0 && (
@@ -89,7 +89,7 @@ export default function NotificationBell() {
         )}
       </button>
       {aberto && (
-        <div role="dialog" aria-label="Avisos" className="absolute right-0 top-full z-[60] mt-2 max-h-[65dvh] w-[min(380px,calc(100vw-40px))] overflow-y-auto rounded-2xl border border-slate-200 bg-slate-100 p-3 text-slate-900 shadow-xl">
+        <div role="dialog" aria-label="Avisos" className="absolute right-0 top-full z-[60] mt-2 max-h-[65dvh] w-[min(380px,calc(100vw-76px))] overflow-y-auto rounded-2xl border border-slate-200 bg-slate-100 p-3 text-slate-900 shadow-xl">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2 px-1">
             <strong className="text-sm">Avisos</strong>
             {naoLidas > 0 && (
@@ -109,12 +109,15 @@ export default function NotificationBell() {
                     <Icon size={aviso.tipo === 'aviso' ? 22 : 15} aria-hidden="true" />
                   </span>
                   <div className="min-w-0 flex-1">
-                    <p className="flex items-baseline gap-2 break-words text-sm font-semibold leading-5">
-                      <span className="min-w-0">{aviso.titulo}</span>
-                      {!aviso.lida && <span className="size-1.5 shrink-0 rounded-full bg-blue-600" aria-label="Não lido" role="img" />}
-                    </p>
-                    <p className="whitespace-pre-wrap break-words text-xs leading-relaxed text-slate-600">{aviso.mensagem}</p>
-                    {aviso.link_url && <a href={aviso.link_url} target="_blank" rel="noopener noreferrer" className="mt-1 inline-block text-xs font-medium text-blue-700 underline underline-offset-2">Saiba mais</a>}
+                    <details className="group">
+                      <summary className="flex cursor-pointer list-none items-baseline gap-2 break-words text-sm font-semibold leading-5 [&::-webkit-details-marker]:hidden">
+                        <span className="min-w-0">{aviso.titulo}</span>
+                        {!aviso.lida && <span className="size-1.5 shrink-0 rounded-full bg-blue-600" aria-label="Não lido" role="img" />}
+                        <ChevronDown size={14} className="ml-auto shrink-0 self-center group-open:rotate-180" aria-hidden="true" />
+                      </summary>
+                      <p className="mt-2 whitespace-pre-wrap break-words text-xs leading-relaxed text-slate-600">{aviso.mensagem}</p>
+                      {aviso.link_url && <a href={aviso.link_url} target="_blank" rel="noopener noreferrer" className="mt-1 inline-block text-xs font-medium text-blue-700 underline underline-offset-2">Saiba mais</a>}
+                    </details>
                   </div>
                   <button type="button" disabled={marcando} aria-label={`Dispensar aviso: ${aviso.titulo}`} onClick={() => marcarLidas(aviso.id)} className="-mr-1 flex size-8 shrink-0 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-900 disabled:opacity-50">
                     <X size={15} aria-hidden="true" />

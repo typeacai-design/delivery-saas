@@ -22,6 +22,10 @@ type Periodo = '7d' | '15d' | '30d' | 'custom'
 export default function MarketingPage() {
   const { error: toastError, success: toastSuccess } = useToast()
   const [tab, setTab] = useState<Tab>('clientes')
+  useEffect(() => {
+    const aba = new URLSearchParams(window.location.search).get('tab')
+    if (aba === 'cupons' || aba === 'fidelidade' || aba === 'carrinho' || aba === 'avaliacoes') setTab(aba)
+  }, [])
   const [loading, setLoading] = useState(true)
   const [clientes, setClientes] = useState<any[]>([])
   const [topClientes, setTopClientes] = useState<any[]>([])

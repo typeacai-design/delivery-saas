@@ -36,7 +36,8 @@ export default function ConfiguracoesPage() {
   // Carregar tenant uma vez só
   useEffect(() => {
     const urlParams = new URLSearchParams(window.location.search)
-    if (urlParams.get('tab') === 'perfil') setTab('perfil')
+    const aba = urlParams.get('tab')
+    if (aba === 'horarios' || aba === 'entregas' || aba === 'mesas' || aba === 'perfil') setTab(aba)
     loadTenant()
   }, [])
 

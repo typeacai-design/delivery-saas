@@ -1168,6 +1168,20 @@ export default function PedidosPage() {
     setItensPedido(data || [])
   }
 
+  useEffect(() => {
+    const pedidoId = new URLSearchParams(window.location.search).get('pedido')
+    if (!pedidoId || !tenantIdAtual) return
+    const controller = new AbortController()
+    fetch(`/api/pedidos/list?id=${encodeURIComponent(pedidoId)}`, { signal: controller.signal })
+      .then(response => response.ok ? response.json() : null)
+      .then(data => {
+        if (!controller.signal.aborted && data?.pedidos?.[0]) void loadDetalhesPedido(data.pedidos[0])
+      }).catch(() => {
+        if (!controller.signal.aborted) toastError('Não foi possível abrir o pedido.')
+      })
+    return () => controller.abort()
+  }, [tenantIdAtual])
+
   const toggleDetalhes = (pedidoId: string) => {
     setDetalhesExpandidos(prev => {
       const next = new Set(prev)

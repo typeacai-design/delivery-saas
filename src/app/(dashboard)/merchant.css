@@ -1,3 +1,4 @@
+.wd-merchant input.wd-panel-search { padding: 0 1.65rem 0 2rem; font-size: .875rem; }
 /* Merchant presentation only. Public menu, admin and operational staff are outside this scope. */
 .wd-floating-product { display:none; }
 .wd-visibility-grid, .wd-complement-list-tiles { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
@@ -16,7 +17,7 @@
   .wd-merchant { --wd-bg:#f4f7f5; --wd-paper:#fff; --wd-ink:#15251b; --wd-muted:#64746a; --wd-line:#e3eae5; --wd-green:#119c48; --green:#119c48; --ink:#15251b; --ink-2:#253d2d; --ink-muted:#64746a; --line:#e3eae5; width:100%; max-width:100%; min-height:100svh; overflow-x:clip; background:#f4f7f5; color:#15251b; font:400 14px/1.45 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; }
   .wd-merchant > .app-shell-inner { width:100%; max-width:100%; padding:0 0 calc(94px + env(safe-area-inset-bottom)); }
   .wd-merchant .app-content { gap:0; }
-  .wd-merchant .wd-shell-toolbar { display:none; }
+  .wd-merchant .wd-shell-toolbar { display:flex; }
   .wd-merchant .wd-merchant-main { padding:26px 24px 28px; min-width:0; max-width:100%; }
   .wd-merchant .wd-mobile-home, .wd-merchant .wd-finance-summary, .wd-merchant .wd-order-stage-mobile, .wd-merchant .wd-mobile-subtitle { display:block; }
   .wd-merchant .wd-desktop-home, .wd-merchant .wd-finance-desktop-balance, .wd-merchant .wd-order-stats-desktop { display:none; }

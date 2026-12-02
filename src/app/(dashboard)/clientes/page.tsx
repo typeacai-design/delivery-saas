@@ -46,6 +46,10 @@ export default function ClientesPage() {
   const [duplicadosOcultos, setDuplicadosOcultos] = useState(0)
   const [loading, setLoading] = useState(true)
   const [busca, setBusca] = useState('')
+  const [clienteBuscado, setClienteBuscado] = useState('')
+  useEffect(() => {
+    setClienteBuscado(new URLSearchParams(window.location.search).get('cliente') || '')
+  }, [])
   const [filtroTag, setFiltroTag] = useState('')
   const [filtroAtivo, setFiltroAtivo] = useState('ativos')
   const [refreshKey, setRefreshKey] = useState(0)
@@ -139,6 +143,7 @@ export default function ClientesPage() {
 
   // Filtro
   const filtrados = clientes.filter((c) => {
+    if (clienteBuscado && c.id !== clienteBuscado) return false
     if (busca) {
       const b = busca.toLowerCase()
       const match =
@@ -220,7 +225,7 @@ export default function ClientesPage() {
           <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
           <input
             value={busca}
-            onChange={(e) => setBusca(e.target.value)}
+            onChange={(e) => { setClienteBuscado(''); setBusca(e.target.value) }}
             placeholder="Nome, telefone ou email"
             className="form-input pl-9"
           />

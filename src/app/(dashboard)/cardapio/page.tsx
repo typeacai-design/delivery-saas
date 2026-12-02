@@ -50,8 +50,29 @@ const PALETAS_FICTICIAS = [
 ]
 
 export default function CardapioPage() {
-  const { error: toastError } = useToast()
   const [tab, setTab] = useState<Tab>('design')
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search)
+    const id = params.get('produto')
+    const aba = params.get('tab')
+    if (aba === 'produtos' || aba === 'complementos') setTab(aba)
+    if (!id) return
+    setTab('produtos')
+    const localizar = () => {
+      const produto = document.getElementById(`produto-${id}`)
+      if (!produto) return false
+      const grupo = produto.closest('details')
+      if (grupo) grupo.open = true
+      requestAnimationFrame(() => produto.scrollIntoView({ block: 'center' }))
+      produto.classList.add('ring-2', 'ring-violet-500')
+      return true
+    }
+    if (localizar()) return
+    const observer = new MutationObserver(() => { if (localizar()) observer.disconnect() })
+    observer.observe(document.body, { childList: true, subtree: true })
+    return () => observer.disconnect()
+  }, [])
+  const { error: toastError } = useToast()
   const supabase = createClient()
 
   const tabs = [
@@ -455,7 +476,7 @@ function ProdutosTab() {
             <div className="space-y-2">
               {produtos[cat.id]
                 .map((prod, prodIdx) => (
-                <div key={prod.id} className={`wd-product-wrap flex items-center gap-2 rounded-lg p-2 border ${prod.ativo === false ? 'bg-gray-100 opacity-75 border-gray-300' : 'bg-white'}`}>
+                <div key={prod.id} id={`produto-${prod.id}`} className={`wd-product-wrap flex items-center gap-2 rounded-lg p-2 border ${prod.ativo === false ? 'bg-gray-100 opacity-75 border-gray-300' : 'bg-white'}`}>
                   {/* Badge inativo */}
                   {prod.ativo === false && (
                     <span className="text-xs bg-red-100 text-red-600 px-2 py-0.5 rounded-full mr-1 font-medium">

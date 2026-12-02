@@ -4,7 +4,7 @@ import { assinaturaVencida, billingClient } from '@/lib/assinaturas-server'
 import { PEDIDOS_BLOQUEADOS } from '@/lib/assinaturas'
 
 // API para o frontend buscar pedidos - usa SERVICE ROLE para bypass RLS
-export async function GET() {
+export async function GET(request: Request) {
   try {
     const auth = await authenticatedTenant(MANAGEMENT_ROLES)
     const { user, tenantId } = auth
@@ -14,12 +14,13 @@ export async function GET() {
     const supabaseAdmin = billingClient()
 
     // Busca pedidos com SERVICE ROLE (bypass RLS)
-    const { data: pedidos, error } = await supabaseAdmin
+    const id = new URL(request.url).searchParams.get('id')
+    if (id && !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id)) return NextResponse.json({ error: 'Pedido inválido.' }, { status: 400 })
+    const query = supabaseAdmin
       .from('pedidos')
       .select('*')
       .eq('tenant_id', tenantId)
-      .order('data_criacao', { ascending: false })
-      .limit(200)
+    const { data: pedidos, error } = await (id ? query.eq('id', id).is('deleted_at', null) : query.order('data_criacao', { ascending: false }).limit(200))
 
     if (error) {
       return NextResponse.json({ error: error.message }, { status: 500 })
