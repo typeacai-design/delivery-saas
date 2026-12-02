@@ -528,22 +528,7 @@ export function CardapioCliente({ data }: { data: CardapioData }) {
         formasPagamento={data.formasPagamento}
         entregaConfig={data.entregaConfig}
         valorMinimoPedido={data.valorMinimoPedido}
-        onClienteCadastrado={(cliente) => {
-          setClienteLocal((current: any) => {
-            const merged = { ...current, ...cliente }
-            // Persiste imediatamente no localStorage para nao perder
-            // o accessToken entre reloads/dispositivos. Sem isso, cada
-            // novo acesso gera um token diferente e cadastra o mesmo
-            // cliente varias vezes.
-            try {
-              localStorage.setItem(
-                `delivery_cliente_dados_${data.tenant.slug}`,
-                JSON.stringify({ ...merged, tenantSlug: data.tenant.slug })
-              )
-            } catch { /* noop */ }
-            return merged
-          })
-        }}
+        onClienteCadastrado={setClienteLocal}
       />
 
       {avisoCarrinho && <div role="alert" className="fixed bottom-24 inset-x-4 mx-auto max-w-md z-[70] bg-amber-50 border border-amber-300 p-4 rounded-xl shadow-lg"><p>{avisoCarrinho}</p><button type="button" onClick={() => setAvisoCarrinho('')} className="font-semibold underline mt-2">Entendi</button></div>}

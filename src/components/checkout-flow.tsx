@@ -70,8 +70,15 @@ export interface ClienteLocal {
 }
 
 // ============================================================
-// KEY do localStorage
+// Perfil inicial do checkout
 // ============================================================
+
+const perfilVazio: ClienteLocal = {
+  nome: '', whatsapp: '', aniversario: '', endereco: '', numero: '', bairro: '',
+  complemento: '', observacoes: '', cpf: '', accessToken: '',
+}
+
+const digitosTelefone = (value: string) => value.replace(/\D/g, '')
 
 // ============================================================
 // UTILITÁRIOS
@@ -171,36 +178,11 @@ export function CheckoutDrawer({
   }, [isOpen, startAtCustomer])
   useEffect(()=>{if(!isOpen)return;const previous=document.activeElement as HTMLElement|null;const onKey=(e:KeyboardEvent)=>{if(e.key==='Escape')onClose();const d=document.querySelector<HTMLElement>('.wd-checkout-dialog');if(d)keepFocusInside(d,e)};document.addEventListener('keydown',onKey);requestAnimationFrame(()=>document.querySelector<HTMLElement>('.wd-checkout-dialog button, .wd-checkout-dialog input')?.focus());return()=>{document.removeEventListener('keydown',onKey);previous?.focus()}},[isOpen,onClose])
 
-  // O perfil é restaurado após a montagem para não sobrescrever os dados
-  // existentes durante a hidratação do Next.js.
-  const perfilVazio: ClienteLocal = { nome: '', whatsapp: '', aniversario: '', endereco: '', numero: '', bairro: '', complemento: '', observacoes: '', cpf: '', accessToken: '' }
   const [cliente, setCliente] = useState<ClienteLocal>(perfilVazio)
-  const [perfilCarregado, setPerfilCarregado] = useState(false)
 
   useEffect(() => {
-    setPerfilCarregado(false)
-    try {
-      let saved = localStorage.getItem(clienteKey)
-      if (!saved) {
-        const legacy = localStorage.getItem('delivery_cliente_dados')
-        if (legacy) {
-          const parsed = JSON.parse(legacy)
-          if (parsed.tenantSlug === tenantSlug) {
-            saved = legacy
-            localStorage.setItem(clienteKey, legacy)
-          }
-        }
-      }
-      const parsed = saved ? JSON.parse(saved) : null
-      setCliente(parsed && typeof parsed === 'object' && parsed.tenantSlug === tenantSlug
-        ? { ...perfilVazio, ...parsed }
-        : perfilVazio)
-    } catch {
-      setCliente(perfilVazio)
-    } finally {
-      setPerfilCarregado(true)
-    }
-  }, [clienteKey, tenantSlug])
+    setCliente(perfilVazio)
+  }, [clienteKey])
 
   // Bairro selecionado
   const [bairroSelecionado, setBairroSelecionado] = useState<EnderecoEntrega | null>(null)
@@ -230,23 +212,30 @@ export function CheckoutDrawer({
   // Carregar carrinho do localStorage
   const [carrinhoLocal, setCarrinhoLocal] = useState<CartItem[]>(itens)
 
-  // Salvando cliente no localStorage
-  useEffect(() => {
-    if (perfilCarregado) {
-      localStorage.setItem(clienteKey, JSON.stringify({ ...cliente, tenantSlug }))
-    }
-  }, [cliente, clienteKey, tenantSlug, perfilCarregado])
+  function alterarTelefone(value: string) {
+    const whatsapp = formatPhone(value)
+    const telefone = digitosTelefone(whatsapp)
+    if (telefone === digitosTelefone(cliente.whatsapp)) return
+    setBairroSelecionado(null)
 
-  useEffect(() => {
-    const atualizarDoNavegador = () => {
-      try {
-        const saved = localStorage.getItem(clienteKey)
-        if (saved) setCliente(JSON.parse(saved))
-      } catch { /* dados locais inválidos são ignorados */ }
+    const semAutopreenchimento = cliente.accessToken
+      ? { ...perfilVazio, whatsapp }
+      : { ...cliente, whatsapp }
+    if (telefone.length >= 10) {
+      for (const key of [clienteKey, clienteKey + ':' + telefone, 'delivery_cliente_dados']) {
+        try {
+          const saved = JSON.parse(localStorage.getItem(key) || 'null')
+          if (saved?.tenantSlug === tenantSlug && typeof saved.whatsapp === 'string'
+            && typeof saved.nome === 'string' && saved.nome.trim()
+            && saved.accessToken && digitosTelefone(saved.whatsapp) === telefone) {
+            setCliente({ ...perfilVazio, ...saved, whatsapp })
+            return
+          }
+        } catch { /* dados locais inválidos são ignorados */ }
+      }
     }
-    window.addEventListener('delivery-cliente-updated', atualizarDoNavegador)
-    return () => window.removeEventListener('delivery-cliente-updated', atualizarDoNavegador)
-  }, [clienteKey])
+    setCliente(semAutopreenchimento)
+  }
 
   // Sync carrinho local com props
   useEffect(() => {
@@ -393,30 +382,6 @@ export function CheckoutDrawer({
         accessToken = Array.from(bytes, value => value.toString(16).padStart(2, '0')).join('')
         setCliente((current: ClienteLocal) => ({ ...current, accessToken }))
       }
-      // 1. Cadastrar/atualizar cliente — também via rota pública (mesa sem WhatsApp não tem cadastro a atualizar)
-      if (!modoMesa || (cliente.whatsapp || '').replace(/\D/g, '').length >= 10) try {
-        const clienteRes = await fetch('/api/clientes/public', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            tenant_slug: tenantSlug,
-            nome: cliente.nome,
-            telefone: cliente.whatsapp,
-            data_nascimento: cliente.aniversario ? birthdayToIso(cliente.aniversario) : null,
-            cpf: cliente.cpf || null,
-            access_token: accessToken,
-            endereco: `${cliente.endereco}${cliente.numero ? `, ${cliente.numero}` : ''}${cliente.complemento ? ` - ${cliente.complemento}` : ''}`,
-          }),
-        })
-        if (clienteRes.ok) {
-          const clienteData = await clienteRes.json()
-          onClienteCadastrado?.({ ...cliente, accessToken, nome: clienteData.nome || cliente.nome, whatsapp: clienteData.telefone || cliente.whatsapp })
-        }
-      } catch {
-        // Não bloqueia o pedido
-      }
-
-      // 2. Criar pedido via rota pública (não exige login do cliente)
       const pedidoPayload = {
         tenant_slug: tenantSlug,
         cliente_nome: cliente.nome,
@@ -472,7 +437,16 @@ export function CheckoutDrawer({
         throw new Error(erroData.error || 'Erro ao criar pedido')
       }
 
-      let pedido = await pedidoRes.json()
+      const pedido = await pedidoRes.json()
+      const telefone = digitosTelefone(cliente.whatsapp)
+      if (telefone.length >= 10) {
+        const perfil = { ...cliente, accessToken, tenantSlug }
+        try {
+          localStorage.setItem(clienteKey + ':' + telefone, JSON.stringify(perfil))
+          localStorage.setItem(clienteKey, JSON.stringify(perfil))
+        } catch { /* armazenamento local indisponível */ }
+        onClienteCadastrado?.(perfil)
+      }
       // NÃO processamos pagamento aqui - o cliente seleciona a forma e conversa com o lojista via WhatsApp
       setPedidoFinalizado(pedido)
       setStep('confirmacao')
@@ -612,27 +586,10 @@ export function CheckoutDrawer({
             <ClienteView
               cliente={cliente}
               setCliente={setCliente}
-              onContinuar={async () => {
+              onTelefoneChange={alterarTelefone}
+              onContinuar={() => {
                 const erro = validarCliente()
                 if (erro) { alert(erro); return }
-                let accessToken = cliente.accessToken
-                if (!accessToken) {
-                  const bytes = crypto.getRandomValues(new Uint8Array(32))
-                  accessToken = Array.from(bytes, value => value.toString(16).padStart(2, '0')).join('')
-                  setCliente((current: ClienteLocal) => ({ ...current, accessToken }))
-                }
-                const temWhats = (cliente.whatsapp || '').replace(/\D/g, '').length >= 10
-                if (modoMesa && !temWhats) { setStep('pagamento'); return }
-                if (tenantSlug) {
-                  const response = await fetch('/api/clientes/public', {
-                    method: 'POST', headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ tenant_slug: tenantSlug, nome: cliente.nome, telefone: cliente.whatsapp, data_nascimento: cliente.aniversario ? birthdayToIso(cliente.aniversario) : null, cpf: cliente.cpf || null, access_token: accessToken }),
-                  })
-                  const result = await response.json()
-                  if (!response.ok && result.code !== 'NEW_ORDER_REQUIRED') { alert(result.error || 'Não foi possível salvar seus dados.'); return }
-                  if (result.code === 'NEW_ORDER_REQUIRED') { setStep(modoMesa ? 'pagamento' : 'entrega'); return }
-                  onClienteCadastrado?.({ ...cliente, accessToken, ...(result.cliente || result), whatsapp: (result.cliente || result).telefone || cliente.whatsapp, aniversario: cliente.aniversario })
-                }
                 setStep(modoMesa ? 'pagamento' : 'entrega')
               }}
               modoMesa={modoMesa}
@@ -868,10 +825,24 @@ function CarrinhoView({ itens, onUpdateQuantity, onRemoveItem, onEditItem, onCon
   )
 }
 
-function ClienteView({ cliente, setCliente, onContinuar, modoMesa = false }: any) {
+function ClienteView({ cliente, setCliente, onTelefoneChange, onContinuar, modoMesa = false }: any) {
   return (
     <div className="p-4 space-y-4">
       <p className="text-sm text-gray-600 mb-4">{modoMesa ? 'Seu nome para identificarmos seu pedido na mesa' : 'Seus dados para contato e identificação'}</p>
+
+      <div>
+        <label className="block text-sm font-medium mb-1.5">{modoMesa ? 'WhatsApp (opcional)' : 'WhatsApp *'}</label>
+        <div className="relative">
+          <Phone className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
+          <input
+            type="tel"
+            value={cliente.whatsapp}
+            onChange={(e) => onTelefoneChange(e.target.value)}
+            placeholder="(11) 99999-9999"
+            className="w-full pl-10 py-3 border rounded-xl focus:ring-2 focus:ring-green-500 focus:border-green-500 outline-none"
+          />
+        </div>
+      </div>
 
       <div>
         <label className="block text-sm font-medium mb-1.5">Nome completo *</label>
@@ -882,20 +853,6 @@ function ClienteView({ cliente, setCliente, onContinuar, modoMesa = false }: any
             value={cliente.nome}
             onChange={(e) => setCliente({ ...cliente, nome: e.target.value })}
             placeholder="Seu nome"
-            className="w-full pl-10 py-3 border rounded-xl focus:ring-2 focus:ring-green-500 focus:border-green-500 outline-none"
-          />
-        </div>
-      </div>
-
-      <div>
-        <label className="block text-sm font-medium mb-1.5">{modoMesa ? 'WhatsApp (opcional)' : 'WhatsApp *'}</label>
-        <div className="relative">
-          <Phone className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
-          <input
-            type="tel"
-            value={cliente.whatsapp}
-            onChange={(e) => setCliente({ ...cliente, whatsapp: formatPhone(e.target.value) })}
-            placeholder="(11) 99999-9999"
             className="w-full pl-10 py-3 border rounded-xl focus:ring-2 focus:ring-green-500 focus:border-green-500 outline-none"
           />
         </div>
