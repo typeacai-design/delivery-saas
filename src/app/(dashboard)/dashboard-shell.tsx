@@ -1,18 +1,19 @@
 'use client'
 
 import NotificationBell from '@/components/notification-bell'
+import BuscaPainel from '@/components/busca-painel'
 import { useEffect, useState } from 'react'
 import { usePathname, useRouter } from 'next/navigation'
 import Link from 'next/link'
 import {
   LayoutDashboard,
+  Headset,
   Utensils,
   ShoppingCart,
   Package,
   Settings,
   BarChart3,
   LogOut,
-  Search,
   Megaphone,
   CreditCard,
   Users,
@@ -169,17 +170,15 @@ export default function DashboardShell({
                 </span>
               </div>
 
-              <div className="flex-1 relative hidden sm:block">
-                <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4" style={{ color: 'var(--ink-faint)' }} />
-                <input
-                  type="search"
-                  placeholder="Buscar pedido, produto, cliente…"
-                  className="pl-11"
-                  style={{ color: 'var(--ink)' }}
-                />
-              </div>
+              <BuscaPainel />
 
-              <NotificationBell />
+              <div className="ml-auto flex shrink-0 items-center gap-2">
+                <Link href="/suporte" className="btn-icon-round" aria-label="Suporte" title="Suporte"
+                  aria-current={pathname === '/suporte' ? 'page' : undefined}>
+                  <Headset size={16} aria-hidden="true" />
+                </Link>
+                <NotificationBell />
+              </div>
             </header>
 
             <main className="wd-merchant-main flex-1 min-w-0" data-merchant-route={pathname.split('/')[1]}><ErrorBoundary>{children}</ErrorBoundary></main>

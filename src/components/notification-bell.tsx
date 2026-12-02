@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Bell, Check, Info, OctagonAlert, TriangleAlert, X } from 'lucide-react'
+import Link from 'next/link'
 
 type Aviso = { id: string; tipo: string; titulo: string; mensagem: string; link_url: string | null; created_at: string; lida: boolean }
 const TIPOS = {
@@ -114,7 +115,9 @@ export default function NotificationBell() {
                       {!aviso.lida && <span className="size-1.5 shrink-0 rounded-full bg-blue-600" aria-label="Não lido" role="img" />}
                     </p>
                     <p className="whitespace-pre-wrap break-words text-xs leading-relaxed text-slate-600">{aviso.mensagem}</p>
-                    {aviso.link_url && <a href={aviso.link_url} target="_blank" rel="noopener noreferrer" className="mt-1 inline-block text-xs font-medium text-blue-700 underline underline-offset-2">Saiba mais</a>}
+                    {aviso.link_url?.startsWith('/suporte?chamado=') ? (
+                      <Link href={aviso.link_url} onClick={() => setAberto(false)} className="mt-1 inline-block text-xs font-medium text-blue-700 underline underline-offset-2">Abrir chamado</Link>
+                    ) : aviso.link_url && <a href={aviso.link_url} target="_blank" rel="noopener noreferrer" className="mt-1 inline-block text-xs font-medium text-blue-700 underline underline-offset-2">Saiba mais</a>}
                   </div>
                   <button type="button" disabled={marcando} aria-label={`Dispensar aviso: ${aviso.titulo}`} onClick={() => marcarLidas(aviso.id)} className="-mr-1 flex size-8 shrink-0 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-900 disabled:opacity-50">
                     <X size={15} aria-hidden="true" />

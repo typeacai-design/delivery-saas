@@ -5,6 +5,7 @@ import NumericInput from '@/components/numeric-input'
 import MesaQrModal, { imprimirQrMesas, type MesaQr } from '@/components/mesa-qr-code'
 import { formatBrasilia } from '@/lib/brasilia'
 import { useState, useEffect } from 'react'
+import { useSearchParams } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { activeTenantId } from '@/lib/active-tenant-client'
 import {
@@ -29,14 +30,16 @@ const DIAS_SEMANA = [
 export default function ConfiguracoesPage() {
   const { error: toastError, success: toastSuccess } = useToast()
   const [tab, setTab] = useState<Tab>('horarios')
+  const abaBusca = useSearchParams().get('tab')
+  useEffect(() => {
+    if ((['horarios', 'entregas', 'mesas', 'perfil'] as readonly string[]).includes(abaBusca ?? '')) setTab(abaBusca as Tab)
+  }, [abaBusca])
   const [tenant, setTenant] = useState<any>(null)
   const [loadingTenant, setLoadingTenant] = useState(false)
   const supabase = createClient()
 
   // Carregar tenant uma vez só
   useEffect(() => {
-    const urlParams = new URLSearchParams(window.location.search)
-    if (urlParams.get('tab') === 'perfil') setTab('perfil')
     loadTenant()
   }, [])
 
@@ -105,7 +108,12 @@ export default function ConfiguracoesPage() {
           return (
             <button
               key={t.id}
-              onClick={() => setTab(t.id)}
+              onClick={() => {
+                setTab(t.id)
+                const url = new URL(window.location.href)
+                url.searchParams.set('tab', t.id)
+                window.history.replaceState(null, '', url)
+              }}
               className="flex items-center gap-2 px-4 py-2 rounded-2xl text-sm font-medium transition whitespace-nowrap"
               style={
                 active
