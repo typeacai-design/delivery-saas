@@ -50,7 +50,7 @@ export async function GET(request: Request) {
       telefone ? clientes.filter('telefone', 'match', telefone) : clientes.filter('nome', 'imatch', busca),
       produtos,
       localizarPedidos(),
-      supabase.rpc('buscar_painel_lojista', { p_tenant: tenantId, p_termo: termo }).returns<Registro[]>(),
+      supabase.rpc('buscar_painel_lojista', { p_tenant: tenantId, p_termo: termo }),
     ])
     const resultados: ResultadoBusca[] = []
     if (pedidosBusca.status === 'fulfilled') {
@@ -74,7 +74,7 @@ export async function GET(request: Request) {
     }
 
     if (outrosBusca.status === 'fulfilled' && !outrosBusca.value.error) {
-      for (const item of outrosBusca.value.data) {
+      for (const item of (outrosBusca.value.data ?? []) as Registro[]) {
         const href = registros[item.tipo]
         if (href) resultados.push({ grupo: 'Registros', titulo: item.titulo, detalhe: item.tipo, href, id: item.id })
       }
