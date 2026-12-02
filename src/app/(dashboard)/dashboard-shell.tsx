@@ -6,6 +6,7 @@ import { usePathname, useRouter } from 'next/navigation'
 import Link from 'next/link'
 import {
   LayoutDashboard,
+  Headset,
   Utensils,
   ShoppingCart,
   Package,
@@ -179,7 +180,13 @@ export default function DashboardShell({
                 />
               </div>
 
-              <NotificationBell />
+              <div className="ml-auto flex shrink-0 items-center gap-2">
+                <Link href="/suporte" className="btn-icon-round" aria-label="Suporte" title="Suporte"
+                  aria-current={pathname === '/suporte' ? 'page' : undefined}>
+                  <Headset size={16} aria-hidden="true" />
+                </Link>
+                <NotificationBell />
+              </div>
             </header>
 
             <main className="wd-merchant-main flex-1 min-w-0" data-merchant-route={pathname.split('/')[1]}><ErrorBoundary>{children}</ErrorBoundary></main>
