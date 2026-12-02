@@ -5,6 +5,12 @@ import { formatarCodigoPedido } from '@/lib/utils'
 
 const headers = { 'Cache-Control': 'no-store' }
 const limite = 8
+const registros: Record<string, string> = {
+  Categoria: '/cardapio?tab=produtos', Complemento: '/cardapio?tab=complementos',
+  Variante: '/cardapio?tab=produtos', Cupom: '/marketing?tab=cupons', Insumo: '/gestao',
+  Mesa: '/configuracoes?tab=mesas', Bairro: '/configuracoes?tab=entregas', Despesa: '/financeiro?aba=contas',
+}
+type Registro = { tipo: string; id: string; titulo: string; detalhe: string | null }
 
 export async function GET(request: Request) {
   try {
@@ -40,10 +46,11 @@ export async function GET(request: Request) {
       return data
     }
 
-    const [clientesBusca, produtosBusca, pedidosBusca] = await Promise.allSettled([
+    const [clientesBusca, produtosBusca, pedidosBusca, outrosBusca] = await Promise.allSettled([
       telefone ? clientes.filter('telefone', 'match', telefone) : clientes.filter('nome', 'imatch', busca),
       produtos,
       localizarPedidos(),
+      supabase.rpc('buscar_painel_lojista', { p_tenant: tenantId, p_termo: termo }),
     ])
     const resultados: ResultadoBusca[] = []
     if (pedidosBusca.status === 'fulfilled') {
@@ -66,7 +73,14 @@ export async function GET(request: Request) {
       })))
     }
 
-    const incompleta = pedidosBusca.status === 'rejected' || clientesBusca.status === 'rejected'
+    if (outrosBusca.status === 'fulfilled' && !outrosBusca.value.error) {
+      for (const item of (outrosBusca.value.data ?? []) as Registro[]) {
+        const href = registros[item.tipo]
+        if (href) resultados.push({ grupo: 'Registros', titulo: item.titulo, detalhe: item.tipo, href, id: item.id })
+      }
+    }
+
+    const incompleta = outrosBusca.status === 'rejected' || Boolean(outrosBusca.value.error) || pedidosBusca.status === 'rejected' || clientesBusca.status === 'rejected'
       || produtosBusca.status === 'rejected' || (clientesBusca.status === 'fulfilled' && Boolean(clientesBusca.value.error))
       || (produtosBusca.status === 'fulfilled' && Boolean(produtosBusca.value.error))
     return Response.json({ resultados, incompleta }, { headers })

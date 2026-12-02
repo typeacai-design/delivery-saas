@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Bell, Check, Info, OctagonAlert, TriangleAlert, X } from 'lucide-react'
+import { Bell, Check, ChevronDown, Info, OctagonAlert, TriangleAlert, X } from 'lucide-react'
 import Link from 'next/link'
 
 type Aviso = { id: string; tipo: string; titulo: string; mensagem: string; link_url: string | null; created_at: string; lida: boolean }
@@ -110,14 +110,17 @@ export default function NotificationBell() {
                     <Icon size={aviso.tipo === 'aviso' ? 22 : 15} aria-hidden="true" />
                   </span>
                   <div className="min-w-0 flex-1">
-                    <p className="flex items-baseline gap-2 break-words text-sm font-semibold leading-5">
-                      <span className="min-w-0">{aviso.titulo}</span>
-                      {!aviso.lida && <span className="size-1.5 shrink-0 rounded-full bg-blue-600" aria-label="Não lido" role="img" />}
-                    </p>
-                    <p className="whitespace-pre-wrap break-words text-xs leading-relaxed text-slate-600">{aviso.mensagem}</p>
-                    {aviso.link_url?.startsWith('/suporte?chamado=') ? (
-                      <Link href={aviso.link_url} onClick={() => setAberto(false)} className="mt-1 inline-block text-xs font-medium text-blue-700 underline underline-offset-2">Abrir chamado</Link>
-                    ) : aviso.link_url && <a href={aviso.link_url} target="_blank" rel="noopener noreferrer" className="mt-1 inline-block text-xs font-medium text-blue-700 underline underline-offset-2">Saiba mais</a>}
+                    <details className="group">
+                      <summary className="flex cursor-pointer list-none [&::-webkit-details-marker]:hidden items-baseline gap-2 break-words text-sm font-semibold leading-5">
+                        <span className="min-w-0">{aviso.titulo}</span>
+                        {!aviso.lida && <span className="size-1.5 shrink-0 rounded-full bg-blue-600" aria-label="Não lido" role="img" />}
+                        <ChevronDown size={14} aria-hidden="true" className="ml-auto shrink-0 self-center group-open:rotate-180" />
+                      </summary>
+                      <p className="mt-2 whitespace-pre-wrap break-words text-xs leading-relaxed text-slate-600">{aviso.mensagem}</p>
+                      {aviso.link_url?.startsWith('/suporte?chamado=') ? (
+                        <Link href={aviso.link_url} onClick={() => setAberto(false)} className="mt-1 inline-block text-xs font-medium text-blue-700 underline underline-offset-2">Abrir chamado</Link>
+                      ) : aviso.link_url && <a href={aviso.link_url} target="_blank" rel="noopener noreferrer" className="mt-1 inline-block text-xs font-medium text-blue-700 underline underline-offset-2">Saiba mais</a>}
+                    </details>
                   </div>
                   <button type="button" disabled={marcando} aria-label={`Dispensar aviso: ${aviso.titulo}`} onClick={() => marcarLidas(aviso.id)} className="-mr-1 flex size-8 shrink-0 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-900 disabled:opacity-50">
                     <X size={15} aria-hidden="true" />

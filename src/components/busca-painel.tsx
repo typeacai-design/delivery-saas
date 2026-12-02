@@ -59,8 +59,8 @@ export default function BuscaPainel() {
         onFocus={() => setAberta(true)}
         onChange={event => { setTexto(event.target.value); setAberta(true); setDados(undefined) }} />
       {aberta && termo && (
-        <div id={idResultados} className="absolute inset-x-0 top-full z-50 mt-2 max-h-[55dvh] overflow-y-auto rounded-xl border border-slate-200 bg-white p-2 text-slate-900 shadow-lg">
-          {(['Pedidos', 'Clientes', 'Produtos', 'Painel'] as const).map(grupo => {
+        <div id={idResultados} className="absolute left-0 top-full z-50 w-[min(18rem,calc(100vw-3.5rem))] mt-2 max-h-[55dvh] overflow-y-auto rounded-xl border border-slate-200 bg-white p-2 text-slate-900 shadow-lg">
+          {(['Pedidos', 'Clientes', 'Produtos', 'Registros', 'Painel'] as const).map(grupo => {
             const itens = resultados.filter(item => item.grupo === grupo)
             if (!itens.length) return null
             return (
@@ -68,7 +68,7 @@ export default function BuscaPainel() {
                 <h2 className="px-2 py-1 text-xs font-semibold text-slate-600">{grupo}</h2>
                 <ul>
                   {itens.map(item => (
-                    <li key={item.href}>
+                    <li key={item.id || item.href}>
                       <Link href={item.href} prefetch={false} onClick={fechar}
                         className="block rounded-lg px-2 py-1.5 text-sm hover:bg-slate-100 focus-visible:bg-slate-100">
                         <span className="block break-words font-medium">{item.titulo}</span>

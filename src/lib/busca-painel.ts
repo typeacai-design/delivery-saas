@@ -1,5 +1,6 @@
 export type ResultadoBusca = {
-  grupo: 'Pedidos' | 'Clientes' | 'Produtos' | 'Painel'
+  grupo: 'Pedidos' | 'Clientes' | 'Produtos' | 'Registros' | 'Painel'
+  id?: string
   titulo: string
   detalhe?: string
   href: string
