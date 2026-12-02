@@ -170,13 +170,13 @@ export default function DashboardShell({
                 </span>
               </div>
 
-              <div className="flex-1 relative hidden sm:block">
+              <div className="relative hidden w-full min-w-0 max-w-[18rem] sm:block">
                 <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4" style={{ color: 'var(--ink-faint)' }} />
                 <input
                   type="search"
                   placeholder="Buscar pedido, produto, cliente…"
-                  className="pl-11"
-                  style={{ color: 'var(--ink)' }}
+                  className="h-9"
+                  style={{ padding: '0 0.75rem 0 2.5rem', fontSize: '0.875rem' }}
                 />
               </div>
 
