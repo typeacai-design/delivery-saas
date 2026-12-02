@@ -1,5 +1,6 @@
 'use client'
 
+import NotificationBell from '@/components/notification-bell'
 import { useEffect, useState } from 'react'
 import { usePathname, useRouter } from 'next/navigation'
 import Link from 'next/link'
@@ -11,7 +12,6 @@ import {
   Settings,
   BarChart3,
   LogOut,
-  Bell,
   Search,
   Megaphone,
   CreditCard,
@@ -179,9 +179,7 @@ export default function DashboardShell({
                 />
               </div>
 
-              <button className="btn-icon-round ml-auto">
-                <Bell size={16} />
-              </button>
+              <NotificationBell />
             </header>
 
             <main className="wd-merchant-main flex-1 min-w-0" data-merchant-route={pathname.split('/')[1]}><ErrorBoundary>{children}</ErrorBoundary></main>
