@@ -1,7 +1,7 @@
 'use client'
 
-import { useEffect, useState, type FormEvent } from 'react'
-import { Plus } from 'lucide-react'
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
+import { ImagePlus, Plus } from 'lucide-react'
 import { formatBrasilia } from '@/lib/brasilia'
 import {
   afetados, areas, categorias, finalizado, limiteBytesImagens, limiteImagens,
@@ -36,6 +36,9 @@ function Formulario({ cancelar, salvar, ocupado }: {
   const [area, setArea] = useState<keyof typeof areas | ''>('')
   const [aba, setAba] = useState('')
   const [erro, setErro] = useState('')
+  const [nomesImagens, setNomesImagens] = useState<string[]>([])
+  const campoImagens = useRef<HTMLInputElement>(null)
+  const ajudaImagens = useId()
 
   async function enviar(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -93,10 +96,26 @@ function Formulario({ cancelar, salvar, ocupado }: {
           <textarea name="descricao" required maxLength={4000} rows={5}
             placeholder={categoria === 'bug' ? 'Conte o que tentou fazer, o que aconteceu e o que esperava que acontecesse.' : 'Descreva com detalhes o que você precisa.'} />
         </label>
-        <label className="grid min-w-0 gap-1">Anexar imagens (opcional)
-          <input className="w-full" name="imagens" type="file" accept="image/jpeg,image/png,image/webp" multiple />
-          <small>Até 3 imagens JPG, PNG ou WebP. Limite total de 2 MB.</small>
-        </label>
+        <div className="grid min-w-0 gap-3 rounded-2xl border-2 border-dashed border-emerald-500 bg-emerald-50 p-4 text-emerald-950">
+          <div>
+            <p className="font-semibold">Anexos <span className="text-sm font-normal">(opcional)</span></p>
+            <p id={ajudaImagens} className="mt-1 text-sm text-emerald-900">Até 3 imagens JPG, PNG ou WebP, com 2 MB no total.</p>
+          </div>
+          <input ref={campoImagens} hidden name="imagens" type="file" accept="image/jpeg,image/png,image/webp" multiple
+            onChange={event => setNomesImagens(Array.from(event.currentTarget.files ?? [], arquivo => arquivo.name))} />
+          <button type="button" aria-describedby={ajudaImagens} onClick={() => campoImagens.current?.click()}
+            className="btn-primary min-h-11 w-full justify-center sm:w-fit">
+            <ImagePlus size={19} aria-hidden="true" />
+            {nomesImagens.length ? 'Trocar imagens' : 'Anexar imagens'}
+          </button>
+          <div aria-live="polite" className="empty:hidden">
+            {nomesImagens.length > 0 && (
+              <ul className="list-disc space-y-1 pl-5 text-sm break-all">
+                {nomesImagens.map((nome, indice) => <li key={indice}>{nome}</li>)}
+              </ul>
+            )}
+          </div>
+        </div>
         {erro && <p role="alert" className="text-sm text-red-700">{erro}</p>}
         <div className="flex flex-wrap gap-2">
           <button className="btn-primary" type="submit">{ocupado ? 'Enviando…' : 'Enviar chamado'}</button>
