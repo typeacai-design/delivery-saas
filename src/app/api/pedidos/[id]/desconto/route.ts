@@ -1,3 +1,4 @@
+import { calcularDesconto } from '@/lib/desconto-pedido'
 import { assinaturaVencida } from '@/lib/assinaturas-server'
 import { PEDIDOS_BLOQUEADOS } from '@/lib/assinaturas'
 import { NextResponse } from 'next/server'
@@ -16,9 +17,9 @@ export async function PATCH(request: Request) {
     const pathParts = url.pathname.split('/')
     const pedidoId = pathParts[pathParts.length - 2] // /api/pedidos/[id]/desconto
 
-    const { valor_desconto, valor_total } = await request.json()
+    const { valor_desconto: solicitado, valor_total: previsto } = await request.json()
 
-    if (valor_desconto === undefined || valor_total === undefined) {
+    if (typeof solicitado !== 'number' || typeof previsto !== 'number') {
       return NextResponse.json({ error: 'valor_desconto e valor_total são obrigatórios' }, { status: 400 })
     }
 
@@ -37,21 +38,28 @@ export async function PATCH(request: Request) {
       return NextResponse.json({ error: 'Sem permissão' }, { status: 403 })
     }
 
-    // Atualizar desconto
-    const { error: updateError } = await supabase
-      .from('pedidos')
-      .update({
-        valor_desconto: valor_desconto,
-        valor_total: valor_total,
-      })
-      .eq('id', pedidoId)
+    const calculo = calcularDesconto(pedido, solicitado, 'valor')
+    if (!calculo.valido) {
+      return NextResponse.json({ error: 'Desconto fora do limite do pedido com frete' }, { status: 400 })
+    }
+    if (calculo.novoTotal !== previsto) {
+      return NextResponse.json({ error: 'Total alterado. Atualize o pedido e tente novamente.' }, { status: 409 })
+    }
+    const { desconto: valor_desconto, novoTotal: valor_total } = calculo
+    let update = supabase.from('pedidos').update({ valor_desconto, valor_total })
+      .eq('id', pedidoId).eq('tenant_id', tenantId).eq('valor_total', pedido.valor_total)
+    update = pedido.valor_desconto == null
+      ? update.is('valor_desconto', null)
+      : update.eq('valor_desconto', pedido.valor_desconto)
+    const { data: salvo, error: updateError } = await update.select('valor_desconto, valor_total').maybeSingle()
 
     if (updateError) {
       console.error('Erro ao aplicar desconto:', updateError)
       return NextResponse.json({ error: 'Erro ao aplicar desconto' }, { status: 500 })
     }
 
-    return NextResponse.json({ success: true, valor_desconto, valor_total })
+    if (!salvo) return NextResponse.json({ error: 'Pedido alterado. Atualize e tente novamente.' }, { status: 409 })
+    return NextResponse.json({ success: true, ...salvo })
 
   } catch (error) {
     console.error('desconto_error:', error)

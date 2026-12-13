@@ -1,5 +1,6 @@
 'use client'
 
+import { calcularDesconto } from '@/lib/desconto-pedido'
 import NumericInput from '@/components/numeric-input'
 import { brasiliaDay } from '@/lib/brasilia'
 import { formatBrasilia } from '@/lib/brasilia'
@@ -908,20 +909,9 @@ export default function PedidosPage() {
     setTipoDesconto('valor')
     setShowDescontoModal(true)
   }
-
+  const previa = calcularDesconto(pedidoDesconto ?? { valor_total: 0 }, valorDesconto, tipoDesconto)
   const aplicarDesconto = async () => {
-    if (!pedidoDesconto) return
-    const descontoNum = parseFloat(valorDesconto) || 0
-    let novoDesconto = 0
-
-    if (tipoDesconto === 'valor') {
-      novoDesconto = descontoNum
-    } else {
-      // Percentual
-      novoDesconto = (pedidoDesconto.valor_subtotal || pedidoDesconto.valor_total) * (descontoNum / 100)
-    }
-
-    const novoTotal = (pedidoDesconto.valor_total + (pedidoDesconto.valor_desconto || 0)) - novoDesconto
+    if (!pedidoDesconto || !previa.valido) return
 
     try {
       const res = await fetch(`/api/pedidos/${pedidoDesconto.id}/desconto`, {
@@ -929,8 +919,8 @@ export default function PedidosPage() {
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
         body: JSON.stringify({
-          valor_desconto: Math.round(novoDesconto * 100) / 100,
-          valor_total: Math.max(0, Math.round(novoTotal * 100) / 100)
+          valor_desconto: previa.desconto,
+          valor_total: previa.novoTotal
         })
       })
       const data = await res.json()
@@ -942,7 +932,7 @@ export default function PedidosPage() {
         toastSuccess('Desconto aplicado')
         // Atualizar o pedido selecionado se o modal de detalhes estiver aberto
         if (selectedPedido && selectedPedido.id === pedidoDesconto.id) {
-          const pedidoAtualizado = { ...selectedPedido, valor_desconto: Math.round(novoDesconto * 100) / 100, valor_total: Math.max(0, Math.round(novoTotal * 100) / 100) }
+          const pedidoAtualizado = { ...selectedPedido, valor_desconto: data.valor_desconto, valor_total: data.valor_total }
           setSelectedPedido(pedidoAtualizado)
         }
       }
@@ -2249,9 +2239,11 @@ export default function PedidosPage() {
             <p className="text-sm text-gray-600 mb-4">
               Pedido: <strong>{pedidoDesconto.codigo || '#' + pedidoDesconto.id.slice(0, 8)}</strong>
             </p>
-            <p className="text-sm text-gray-600 mb-4">
-              Subtotal atual: <strong>{formatCurrency(pedidoDesconto.valor_subtotal || pedidoDesconto.valor_total)}</strong>
-            </p>
+            <div className="mb-4 text-sm space-y-1">
+              <div className="flex justify-between">Produtos <span>{formatCurrency(previa.produtos)}</span></div>
+              <div className="flex justify-between">Frete <span>{formatCurrency(previa.frete)}</span></div>
+              <div className="flex justify-between font-bold">Total antes do desconto <span>{formatCurrency(previa.total)}</span></div>
+            </div>
 
             {/* Tipo de desconto */}
             <div className="mb-4">
@@ -2283,7 +2275,7 @@ export default function PedidosPage() {
               </label>
               <input
                 type="number"
-                step={tipoDesconto === 'valor' ? '0.01' : '0.1'}
+                min={0} max={tipoDesconto === 'valor' ? previa.total : 100} step="0.01"
                 value={valorDesconto}
                 onChange={(e) => setValorDesconto(e.target.value)}
                 placeholder={tipoDesconto === 'valor' ? '0,00' : '0'}
@@ -2294,11 +2286,10 @@ export default function PedidosPage() {
 
             {/* Preview */}
             {(() => {
-              const valor = parseFloat(valorDesconto) || 0
-              const desconto = tipoDesconto === 'valor'
-                ? valor
-                : (pedidoDesconto.valor_subtotal || pedidoDesconto.valor_total) * (valor / 100)
-              const novoTotal = Math.max(0, (pedidoDesconto.valor_total + (pedidoDesconto.valor_desconto || 0)) - desconto)
+              if (!previa.valido) return <p role="alert" className="mb-4 text-red-600">
+                Informe um desconto de 0 a {tipoDesconto === 'valor' ? formatCurrency(previa.total) : '100%'} com até duas casas decimais.
+              </p>
+              const { desconto, novoTotal } = previa
               return (
                 <div className="mb-4 p-4 bg-green-50 rounded-xl">
                   <div className="flex justify-between text-sm mb-1">
@@ -2317,7 +2308,7 @@ export default function PedidosPage() {
               <button onClick={() => setShowDescontoModal(false)} className="btn-secondary flex-1 justify-center">
                 Cancelar
               </button>
-              <button onClick={aplicarDesconto} className="btn-primary flex-1 justify-center">
+              <button disabled={!previa.valido} onClick={aplicarDesconto} className="btn-primary flex-1 justify-center">
                 Aplicar
               </button>
             </div>
