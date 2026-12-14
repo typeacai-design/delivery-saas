@@ -30,3 +30,16 @@ test('selected options stay fully visible and can always be reduced', () => {
   assert.match(source, /complementosSelecionados\[comp\.id\] \? 'border-green-500 bg-green-50' : opcaoIndisponivel/)
   assert.match(source, /aria-label=\{`Remover \$\{comp\.nome\}`\} disabled=\{!complementosSelecionados\[comp\.id\]\}/)
 })
+
+test('fundo do produto e do carrinho fica abaixo dos diálogos sem desfocar os controles', () => {
+  const source = read('../src/components/checkout-flow.tsx')
+  for (const name of ['wd-product-dialog wd-overlay fixed', 'wd-checkout-dialog wd-overlay fixed']) {
+    const start = source.indexOf(name)
+    assert.ok(start > 0)
+    const backdrop = source.slice(source.lastIndexOf('fixed inset-0 bg-black', start), start)
+    assert.match(backdrop, /bg-black\/50 z-\[49\]" onClick=\{onClose\}/)
+    assert.doesNotMatch(backdrop, /backdrop-blur/)
+    assert.match(source.slice(start, source.indexOf('>', start)), /\bz-50\b/)
+  }
+  assert.match(modal(), /z-\[60\][\s\S]*Loja Fechada/)
+})

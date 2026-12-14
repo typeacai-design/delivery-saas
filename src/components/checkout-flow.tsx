@@ -530,7 +530,7 @@ export function CheckoutDrawer({
 
   return (
     <>
-      <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50" onClick={onClose} />
+      <div aria-hidden="true" className="fixed inset-0 bg-black/50 z-[49]" onClick={onClose} />
       <div role="dialog" aria-modal="true" aria-label="Finalização do pedido" className="wd-checkout-dialog wd-overlay fixed right-0 top-0 bottom-0 w-full max-w-md z-50 shadow-2xl flex flex-col animate-slide-in md:inset-auto md:left-1/2 md:top-1/2 md:-translate-x-1/2 md:-translate-y-1/2 md:w-full md:max-w-2xl md:max-h-[90vh] md:rounded-3xl md:overflow-hidden">
         {/* Header */}
         <div className="wd-overlay-header flex items-center justify-between p-4 border-b">
@@ -1494,7 +1494,7 @@ export function ProdutoModal({
 
   return (
     <>
-      <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50" onClick={onClose} />
+      <div aria-hidden="true" className="fixed inset-0 bg-black/50 z-[49]" onClick={onClose} />
 
       {/* Overlay bloqueante quando loja esta fora do horario */}
       {!lojaAberta && (
