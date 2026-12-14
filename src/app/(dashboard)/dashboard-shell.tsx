@@ -1,5 +1,6 @@
 'use client'
 
+import { disableMerchantPush } from '@/components/merchant-push'
 import NotificationBell from '@/components/notification-bell'
 import BuscaPainel from '@/components/busca-painel'
 import { useEffect, useState } from 'react'
@@ -43,6 +44,7 @@ export default function DashboardShell({
   const [role, setRole] = useState(roleFromServer || 'owner')
   const [confirmSairOpen, setConfirmSairOpen] = useState(false)
   const sair = async () => {
+    await Promise.race([disableMerchantPush().catch(() => {}), new Promise(resolve => setTimeout(resolve, 1500))])
     await createClient().auth.signOut()
     localStorage.removeItem('wedelivery-auth')
     window.location.replace('/')

@@ -25,13 +25,20 @@ export async function POST(request: Request) {
   const admin = adminEquipe()
   const { data: p } = await admin.from('pedidos')
     .select('id, tenant_id, codigo, status, tipo_pedido, tipo_entrega, sessao_mesa_id, entregador_id, bairro_entrega')
-    .eq('id', body.pedido_id).maybeSingle()
+    .eq('id', body.pedido_id).is('deleted_at', null).maybeSingle()
   if (!p) return respostaEquipe({ ok: true })
   const codigo = p.codigo ? `#${p.codigo}` : 'novo'
 
   if (body.evento === 'novo' && (p.status === 'novo' || p.status === 'preparando')) {
-    await enviarPush(admin, p.tenant_id, await usuariosDaFuncao(admin, p.tenant_id, 'kitchen'),
-      { titulo: 'Novo pedido', corpo: `Pedido ${codigo} chegou na cozinha`, url: '/acesso/cozinha', tag: `pedido-${p.id}` })
+    const {data: equipe} = await admin.from('usuarios_loja').select('user_id,role')
+      .eq('tenant_id',p.tenant_id).eq('ativo',true).in('role',['owner','manager','kitchen'])
+    const ids = (cozinha: boolean) => (equipe || []).filter(u => (u.role === 'kitchen') === cozinha).map(u => u.user_id as string)
+    await Promise.all([
+      enviarPush(admin,p.tenant_id,ids(true),
+        { titulo:'Novo pedido', corpo:`Pedido ${codigo} chegou na cozinha`, url:'/acesso/cozinha', tag:`pedido-${p.id}` }),
+      enviarPush(admin,p.tenant_id,ids(false),
+        { titulo:'Novo pedido', corpo:`Pedido ${codigo} · Toque para abrir os pedidos`, url:'/pedidos', tag:`pedido-${p.id}` })
+    ])
   }
 
   if (body.evento === 'status' && p.status === 'pronto') {

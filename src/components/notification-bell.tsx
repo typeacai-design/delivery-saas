@@ -1,5 +1,6 @@
 'use client'
 
+import MerchantPush from '@/components/merchant-push'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Bell, Check, ChevronDown, Info, OctagonAlert, TriangleAlert, X } from 'lucide-react'
 import Link from 'next/link'
@@ -99,6 +100,7 @@ export default function NotificationBell() {
               </button>
             )}
           </div>
+          <MerchantPush />
           {erro && <p role="status" className="mb-2 px-1 text-xs text-red-700">{erro}</p>}
           {visiveis.length === 0 && !erro && <p className="p-2 text-sm text-slate-600">Nenhum aviso por enquanto.</p>}
           <ul className="space-y-3">

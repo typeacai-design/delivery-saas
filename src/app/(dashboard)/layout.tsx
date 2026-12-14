@@ -19,6 +19,11 @@ import { INICIO_FUNCAO, ehFuncaoEquipe } from '@/lib/equipe'
  * - Lojista OK → renderiza o DashboardShell já com tenant e role populados
  *   (client não precisa refazer fetch só pra descobrir que é lojista).
  */
+export const metadata = {
+  manifest: '/manifest-lojista.webmanifest',
+  appleWebApp: { capable: true, title: 'WeDelivery' },
+}
+
 export default async function DashboardLayoutServer({
   children,
 }: {

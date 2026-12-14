@@ -1,0 +1,6 @@
+{
+ "name":"WeDelivery Lojista","short_name":"WeDelivery","id":"/dashboard",
+ "start_url":"/pedidos","scope":"/","display":"standalone","lang":"pt-BR",
+ "theme_color":"#087c36","background_color":"#ffffff",
+ "icons":[{"src":"/apple-icon","sizes":"180x180","type":"image/png"},{"src":"/we-delivery-official-green.svg","sizes":"any","type":"image/svg+xml"}]
+}
