@@ -295,3 +295,16 @@ test('list selection adds/removes a whole list and preserves unrelated existing 
   assert.deepEqual(toggleComplementList(legacy, complements, 'empty'), legacy)
   assert.deepEqual(legacy, ['banana', 'juice', 'inactive-legacy'])
 })
+
+test('confirmação de saída fica acima da navegação móvel e permite rolagem em telas baixas', async () => {
+  const { ConfirmSairModal } = load('src/components/confirm-sair-modal.tsx')
+  const html = await render(React.createElement(ConfirmSairModal, { open: true, nome: 'Loja' }))
+  assert.match(html, /aria-labelledby="confirm-sair-title"/)
+  assert.match(html, />Cancelar<\/button>/)
+  assert.match(html, />Sair<\/button>/)
+  const css = fs.readFileSync(new URL('../src/app/(dashboard)/merchant.css', import.meta.url), 'utf8')
+  const nav = css.match(/\.wd-merchant \.wd-merchant-nav\s*\{[^}]*z-index:\s*(\d+)/)
+  const modal = css.match(/\[aria-labelledby="confirm-sair-title"\]\s*\{[^}]*z-index:\s*(\d+)/)
+  assert.ok(nav && modal && Number(modal[1]) > Number(nav[1]))
+  assert.match(css, /\[aria-labelledby="confirm-sair-title"\] > \.glass\s*\{[^}]*overflow-y:\s*auto/)
+})

@@ -664,3 +664,17 @@
   .wd-merchant .wd-more-page .wd-menu a { font:600 14px Inter,sans-serif; }
   .wd-merchant .wd-more-page .wd-menu svg { stroke-width:1.8; }
 }
+
+@media (max-width:767px) {
+  /* A confirmação e a barra inferior são irmãs no painel do lojista. */
+  .wd-merchant > [aria-labelledby="confirm-sair-title"] {
+    z-index: 100;
+    padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+  }
+  .wd-merchant > [aria-labelledby="confirm-sair-title"] > .glass {
+    max-height: 100%;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    overflow-wrap: anywhere;
+  }
+}
