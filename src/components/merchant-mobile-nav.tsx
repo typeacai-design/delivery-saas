@@ -21,7 +21,7 @@ export default function MerchantMobileNav({ onLogout }: { onLogout: () => void }
       {items.map(item => {
         const active = item.href === '/mais' ? !mainRoute : mainRoute?.href === item.href
         return <Link key={item.href} href={item.href} aria-current={active ? 'page' : undefined}>
-          <item.icon size={20} aria-hidden="true" /><span>{item.label}</span>
+          <item.icon strokeWidth={1.8} size={20} aria-hidden="true" /><span>{item.label}</span>
         </Link>
       })}
     </nav>

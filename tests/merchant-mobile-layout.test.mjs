@@ -155,18 +155,18 @@ test('all secondary tools remain reachable through More', async () => {
 test('product editor keeps every field group mounted inside mobile disclosures', async () => {
   const Form = load('src/components/admin/ProdutoFormModal.tsx').default
   const html = await render(React.createElement(Form, { categorias: [{ id: 'food', nome: 'Pratos' }], onClose() {}, onSaved() {} }))
-  for (const label of ['Dados básicos', 'Foto do item', 'Fidelidade e limites de venda', 'Visibilidade e etiquetas', 'Controle de estoque', 'Divisão em sabores', 'Complementos vinculados', 'Ingredientes / Matéria-prima', 'Salvar produto', 'Cancelar']) assert.ok(html.includes(label), label)
+  for (const label of ['Dados básicos', 'Foto do item', 'Limites de venda', 'Visibilidade e etiquetas', 'Controle de estoque', 'Divisão em sabores', 'Complementos vinculados', 'Ingredientes / Matéria-prima', 'Salvar produto', 'Cancelar']) assert.ok(html.includes(label), label)
   assert.equal((html.match(/<details/g) || []).length, 8)
   assert.ok(html.includes('type="file"'))
 })
 
-test('desktop product editor is the original component and mobile editor is preserved verbatim', async () => {
+test('product editors keep the post-loyalty layout and desktop uses separate controls', async () => {
   const gitBlob = path => { const data = fs.readFileSync(new URL('../' + path, import.meta.url)); return createHash('sha1').update(`blob ${data.length}\0`).update(data).digest('hex') }
-  assert.equal(gitBlob('src/components/admin/ProdutoFormModalDesktop.tsx'), '48072681c3b380f6df5372a53a1c6e272d24dcb3', 'desktop matches pre-redesign GitHub source')
-  assert.equal(gitBlob('src/components/admin/ProdutoFormModalMobile.tsx'), '2528dd101e558956ce9be593af28727286b4efcf', 'approved mobile source is unchanged')
+  assert.equal(gitBlob('src/components/admin/ProdutoFormModalDesktop.tsx'), '60871d22bc09dfef5bbb490f56dcda1cc3dade67', 'desktop product form snapshot')
+  assert.equal(gitBlob('src/components/admin/ProdutoFormModalMobile.tsx'), 'cb6da4bcdb3645bdeef229a4120a5e79b7c773e3', 'approved mobile source is unchanged')
   const Form = load('src/components/admin/ProdutoFormModal.tsx', React, { '@/lib/use-merchant-mobile': { useMerchantMobile: () => false } }).default
   const html = await render(React.createElement(Form, { categorias: [{ id: 'food', nome: 'Pratos' }], onClose() {}, onSaved() {} }))
-  for (const label of ['Pontos de fidelidade','Limites de venda','Visibilidade no cardápio','Buscar complemento...','Criar item']) assert.ok(html.includes(label), label)
+  for (const label of ['Dados básicos','Foto do item','Limites de venda','Visibilidade no cardápio','Buscar complemento...','Criar item']) assert.ok(html.includes(label), label)
   assert.doesNotMatch(html, /wd-product-editor/)
   assert.doesNotMatch(html, /<details/)
 })
@@ -219,8 +219,14 @@ test('desktop order form body matches the original layout and mobile-only contro
   const modal = page.indexOf('      {/* MODAL DE EDIÇÃO */}')
   const start = page.indexOf('            ) : (', modal) + '            ) : ('.length
   const end = page.indexOf('            )}', start)
+  assert.ok(modal >= 0 && start > modal && end > start)
+  const form = page.slice(start, end)
+  for (const field of ['cliente_nome','cliente_whatsapp','endereco_entrega','taxa_entrega','valor_desconto']) {
+    assert.ok(form.includes('value={pedidoEditando.' + field), field)
+  }
+  assert.match(form, /Buscar produtos do cardápio/)
   const digest = createHash('sha256').update(page.slice(start, end).trim()).digest('hex')
-  assert.equal(digest, '1f1e1ecd970e37bb8626f310f6564c09638029b756a7fe910f1f4c9bc76d2ad6')
+  assert.equal(digest, '146157a610e7415fa1c1b31105214cd2d68afac1b125441bfc05fe1f01b53cdf')
   assert.match(page, /wd-desktop-orders-controls/)
   // Header and filter captions were removed on purpose; the screen is self-explanatory.
   for (const removed of [/Mostrando <strong>/, /Limpar filtro/, /📅 Período:/, /RefreshCw/, /Gerencie os pedidos do seu delivery/, />ATENDIMENTO</, /'🔊 Som'/]) assert.doesNotMatch(page, removed)

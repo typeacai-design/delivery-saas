@@ -1,3 +1,5 @@
+> Atualização de 14/12/2026. O APK aprovado orienta o visual da web mobile. A regra de entrega simultânea em AGENTS.md prevalece sobre as notas históricas.
+
 # Atualização de 1 de novembro de 2026
 
 Esta seção prevalece sobre os registros históricos de setembro abaixo. O usuário autorizou explicitamente publicar as alterações desta sessão no GitHub `typeacai-design/delivery-saas` e no site `wedelivery.site`, depois do bloqueio inicial da revisão automática. Consulte `docs/releases/2026-11-01-mobile-finance-history.md` para escopo e validação.
