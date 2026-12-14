@@ -132,7 +132,15 @@ test('global audio stays silent on load/first touch, loops for arrivals, and sto
     createBufferSource() { const source = { loop: false, starts: 0, stops: 0, connect() {}, disconnect() {}, start() { this.starts++ }, stop() { this.stops++; this.onended?.() } }; sources.push(source); return source }
     close() { return Promise.resolve() }
   }
-  globalThis.window = { AudioContext: AudioContextMock, addEventListener(name, cb) { listeners[name] = cb }, removeEventListener(name) { delete listeners[name] }, setInterval() { return 1 } }
+  let media
+  class MediaMock {
+    constructor(){media=this}
+    play(){this.playing=true; return Promise.resolve()}
+    pause(){this.playing=false}
+    removeAttribute(){}
+    load(){}
+  }
+  globalThis.window = { Audio: MediaMock, AudioContext: AudioContextMock, addEventListener(name, cb) { listeners[name] = cb }, removeEventListener(name) { delete listeners[name] }, setInterval() { return 1 } }
   globalThis.document = { visibilityState: 'visible', addEventListener(name, cb) { listeners[name] = cb }, removeEventListener(name) { delete listeners[name] } }
   globalThis.fetch = async () => ({ok:true,arrayBuffer:async()=>new ArrayBuffer(1)})
   const hooks = []
@@ -176,7 +184,19 @@ test('global audio stays silent on load/first touch, loops for arrivals, and sto
   events.UPDATE({ new: { id: 'a', status: 'preparando' } }); assert.equal(states.at(-1), 1); assert.equal(sources[0].stops, 0)
   events.UPDATE({ new: { id: 'b', status: 'cancelado' } }); await flush(); assert.equal(states.at(-1), 0); assert.equal(sources[0].stops, 1)
   events.INSERT({ new: { id: 'c', status: 'novo' } }); await flush(); assert.equal(sources.length, 2)
-  cleanup(); assert.equal(sources[1].stops, 1); assert.equal(removed, true); assert.equal(Object.keys(listeners).length, 0)
+  document.hidden=true
+  listeners.visibilitychange()
+  assert.equal(media.loop,true)
+  assert.equal(sources[1].stops,0,'original alert stays active until media starts')
+  media.onplaying()
+  await flush()
+  assert.equal(sources[1].stops,1)
+  events.UPDATE({new:{id:'c',status:'preparando'}}); await flush()
+  assert.equal(media.playing,false)
+  events.INSERT({new:{id:'d',status:'novo'}}); await flush()
+  assert.equal(media.playing,true)
+  media.onplaying()
+  cleanup(); assert.equal(media.playing,false); assert.equal(removed, true); assert.equal(Object.keys(listeners).length, 0)
 })
 
 test('all secondary tools remain reachable through More', async () => {

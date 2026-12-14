@@ -7,19 +7,21 @@ import { timingSafeEqual } from 'node:crypto'
 
 test('push do lojista solicita som e abre somente a página de pedidos',async()=>{
   const handlers={}
-  let shown,opened,pending
+  let shown,opened,signal; const pending=[]
   const self={location:{origin:'https://wedelivery.site'},addEventListener:(k,cb)=>handlers[k]=cb,
     registration:{showNotification:(title,options)=>{shown={title,options}}},
-    clients:{matchAll:async()=>[],openWindow:url=>{opened=url}}}
+    clients:{matchAll:async()=>[{postMessage:data=>{signal=data}}],openWindow:url=>{opened=url}}}
   vm.runInNewContext(fs.readFileSync('public/sw-lojista.js','utf8'),{self,URL})
-  const waitUntil=p=>{pending=p}
+  const waitUntil=p=>{pending.push(p)}
   handlers.push({waitUntil,data:{json:()=>({corpo:'Pedido #1',tag:'pedido-1',url:'https://example.com'})}})
-  await pending
+  await Promise.all(pending)
+  assert.equal(signal.tipo,'wd-pedido-lojista')
+  assert.deepEqual(Object.keys(signal),['tipo'])
   assert.equal(shown.options.silent,false)
   assert.equal(shown.options.tag,'pedido-1')
   assert.equal(shown.options.body,'Pedido #1')
   handlers.notificationclick({waitUntil,notification:{close(){}}})
-  await pending
+  await Promise.all(pending)
   assert.equal(opened,'https://wedelivery.site/pedidos')
 })
 

@@ -12,10 +12,28 @@ export function useOrderAlarm(ringing: boolean) {
     let source: AudioBufferSourceNode | undefined, disposed = false
     const abort = new AbortController()
     const stop = () => { source?.stop(); source?.disconnect(); source = undefined }
+    // A media element can keep playing when a browser suspends Web Audio.
+    // Keep the current source until actual playback starts, including on rejected play().
+    const media = typeof window.Audio === 'function' ? new window.Audio() : null
+    let starting = false, playing = false, failed = false
+    const pauseMedia = () => {
+      if (!media) return
+      playing = false
+      media.pause()
+      if (media.currentTime) media.currentTime = 0
+    }
     const sync = () => {
       if (disposed) return
-      setReady(audio?.state === 'running' && !!buffer)
-      if (!wanted.current) { stop(); return }
+      setReady(playing || (audio?.state === 'running' && !!buffer))
+      if (!wanted.current) { stop(); pauseMedia(); failed = false; return }
+      if (playing) return
+      if (media && document.hidden && !starting && !failed) {
+        starting = true
+        if (!media.src) media.src = '/sounds/pedido-novo.mp3'
+        void media.play().catch(() => {
+          if (!disposed && wanted.current && !playing) failed = true
+        }).finally(() => { starting = false })
+      }
       if (audio?.state !== 'running' || !buffer || source) return
       source = audio.createBufferSource()
       source.buffer = buffer
@@ -26,6 +44,21 @@ export function useOrderAlarm(ringing: boolean) {
       gain.connect(audio.destination)
       source.onended = () => gain.disconnect()
       source.start()
+    }
+    if (media) {
+      media.loop = true
+      media.onplaying = () => {
+        if (disposed || !wanted.current) { pauseMedia(); return }
+        playing = true
+        stop()
+        setReady(true)
+      }
+      media.onpause = media.onerror = () => {
+        if (!playing || !wanted.current || disposed) return
+        playing = false
+        failed = true
+        sync()
+      }
     }
     const unlock = () => {
       if (disposed) return
@@ -64,10 +97,20 @@ export function useOrderAlarm(ringing: boolean) {
     reconcile.current = sync
     const events = ['pointerdown','touchend','click','keydown']
     events.forEach(e => document.addEventListener(e, unlock, true))
-    const visible = () => { if (!document.hidden && audio) unlock() }
+    const visible = () => {
+      failed = false
+      if (!document.hidden && audio) unlock()
+      else sync()
+    }
     document.addEventListener('visibilitychange', visible)
     return () => {
       disposed=true; abort.abort(); stop()
+      if (media) {
+        media.onplaying = media.onpause = media.onerror = null
+        pauseMedia()
+        media.removeAttribute('src')
+        media.load()
+      }
       events.forEach(e => document.removeEventListener(e, unlock, true))
       document.removeEventListener('visibilitychange',visible)
       if (audio) { audio.onstatechange=null; void audio.close().catch(()=>{}) }

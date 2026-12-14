@@ -64,10 +64,16 @@ export default function GlobalSomPedidos({ children, tenantId }: { tenantId: str
     document.addEventListener('visibilitychange',visible)
     window.addEventListener('online',snapshot)
     window.addEventListener('wd:order-updated',updated)
+    const worker = window.navigator?.serviceWorker
+    const onPush = (event: MessageEvent) => {
+      if (event.data?.tipo === 'wd-pedido-lojista') void snapshot()
+    }
+    worker?.addEventListener('message',onPush)
     const timer = window.setInterval(snapshot,5000)
     void snapshot()
     return () => {
       disposed=true; controller.abort(); clearInterval(timer)
+      worker?.removeEventListener('message',onPush)
       void supabase.removeChannel(channel)
       document.removeEventListener('visibilitychange',visible)
       window.removeEventListener('online',snapshot)
