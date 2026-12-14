@@ -1428,6 +1428,8 @@ export function ProdutoModal({
   const quantidadeLista = listaAtualOrdenada?.complementos?.reduce((s: number, c: any) => s + (complementosSelecionados[c.id] || 0), 0) || 0
   const minimoLista = listaDeSabores ? (numeroSabores || 1) : Number(listaAtualOrdenada?.qtd_minima ?? (listaAtualOrdenada?.obrigatorio ? 1 : 0))
   const maximoLista = listaDeSabores ? (numeroSabores || 1) : Number(listaAtualOrdenada?.qtd_maxima ?? listaAtualOrdenada?.max_selecoes ?? 99)
+  // Limite máximo do grupo atingido: as opções não escolhidas ficam apagadas e sem interação (cada grupo conta só os próprios itens)
+  const limiteListaAtingido = quantidadeLista >= maximoLista
 
   function alterarComplemento(comp: any, delta: number) {
     setComplementosSelecionados(prev => {
@@ -1570,11 +1572,15 @@ export function ProdutoModal({
               <h3 className="text-xl font-bold mb-1 text-gray-900">{listaDeSabores ? `Escolha ${numeroSabores} ${numeroSabores === 1 ? 'sabor' : 'sabores'}` : listaAtualOrdenada.nome || 'Escolha seus complementos'}</h3>
               <p className="text-xs text-gray-500 mb-3">{listaDeSabores ? `Selecionados: ${quantidadeLista} de ${maximoLista}. O valor é a média dos sabores.` : `Escolha de ${minimoLista} até ${maximoLista} itens (${quantidadeLista}/${maximoLista})`}</p>
               <div className="space-y-2">
-                {listaAtualOrdenada.complementos.map((comp: any) => (
+                {listaAtualOrdenada.complementos.map((comp: any) => {
+                  const opcaoIndisponivel = limiteListaAtingido && !complementosSelecionados[comp.id]
+                  return (
                   <div
                     key={comp.id}
-                    className={`w-full flex items-center justify-between p-3 rounded-xl border transition-all ${
-                      complementosSelecionados[comp.id] ? 'border-green-500 bg-green-50' : 'border-gray-200 hover:border-green-300'
+                    data-limite-atingido={opcaoIndisponivel ? 'true' : undefined}
+                    aria-disabled={opcaoIndisponivel || undefined}
+                    className={`w-full flex items-center justify-between p-3 rounded-xl border transition-all duration-150 ease-out motion-reduce:transition-none ${
+                      complementosSelecionados[comp.id] ? 'border-green-500 bg-green-50' : opcaoIndisponivel ? 'border-gray-200 opacity-40' : 'border-gray-200 hover:border-green-300'
                     }`}
                   >
                     <div className="flex items-start gap-3 flex-1">
@@ -1588,10 +1594,11 @@ export function ProdutoModal({
                     <div className="flex items-center gap-2">
                       <button type="button" aria-label={`Remover ${comp.nome}`} disabled={!complementosSelecionados[comp.id]} onClick={() => alterarComplemento(comp, -1)} className="w-8 h-8 border rounded-full"><Minus className="w-4 h-4 mx-auto" /></button>
                       <strong>{complementosSelecionados[comp.id] || 0}</strong>
-                      <button type="button" aria-label={`Selecionar ${comp.nome}`} disabled={quantidadeLista >= maximoLista || (listaDeSabores && Boolean(complementosSelecionados[comp.id]))} onClick={() => alterarComplemento(comp, 1)} className="w-8 h-8 border rounded-full"><Plus className="w-4 h-4 mx-auto" /></button>
+                      <button type="button" aria-label={`Selecionar ${comp.nome}`} disabled={limiteListaAtingido || (listaDeSabores && Boolean(complementosSelecionados[comp.id]))} onClick={() => alterarComplemento(comp, 1)} className="w-8 h-8 border rounded-full disabled:cursor-not-allowed"><Plus className="w-4 h-4 mx-auto" /></button>
                     </div>
                   </div>
-                ))}
+                  )
+                })}
               </div>
             </div>
           )}
