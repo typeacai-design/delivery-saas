@@ -2,7 +2,7 @@ import { createChunks, stringToBase64URL } from "@supabase/ssr";
 import { supabase } from "./supabase";
 const origin = "https://wedelivery.site";
 const allowed =
-  /^\/api\/(?:pedidos(?:\/manual|\/[a-f\d-]{36}(?:\/(?:status|desconto|apagar|avaliacao-convite))?)?|sessoes-mesa(?:\/[a-f\d-]{36}\/fechar)?|analytics|configuracoes\/(?:entregas|sabores|tempo-pico)|turnos-capacidade|membros-equipe|mapbox|whatsapp-pedido)$/i;
+  /^\/api\/(?:pedidos(?:\/manual|\/[a-f\d-]{36}(?:\/(?:status|entregador|desconto|apagar|avaliacao-convite))?)?|sessoes-mesa(?:\/[a-f\d-]{36}\/fechar)?|analytics|configuracoes\/(?:entregas|sabores|tempo-pico)|turnos-capacidade|equipe(?:\/(?:configuracao|[a-f0-9-]{36}))?|tickets|notificacoes|busca-painel|clientes\/[a-f0-9-]{36}|cashback\/retroativo|mapbox|whatsapp-pedido)$/i;
 export class WebApiError extends Error {
   constructor(
     message: string,

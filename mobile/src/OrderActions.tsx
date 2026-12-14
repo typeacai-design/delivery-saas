@@ -28,13 +28,16 @@ function ToolModal({kind,order,storeId,close,refresh}: {kind:'discount'|'details
     return {order:current,couriers:list};
   },[storeId,order.id,kind]);
   const state=useRemote(load),current=state.data?.order;
+  const totalAfter=(amount:number)=>(Math.round(Number(current?.valor_total)*100)+Math.round(Number(current?.valor_desconto||0)*100)-Math.round(amount*100))/100;
+  let preview:number|undefined;
+  if(current && kind==='discount'){try{preview=totalAfter(discountAmount(value,type,current))}catch{preview=undefined}}
   async function save(courierId?:string|null) {
     if(lock.current||!current||uncertain)return;
     lock.current=true;setBusy(true);setError('');
     try {
       if(kind==='discount') {
         const amount=discountAmount(value,type,current);
-        await request(storeId,`/api/pedidos/${order.id}`,'PATCH',{valor_desconto:amount});
+        await request(storeId,`/api/pedidos/${order.id}/desconto`,'PATCH',{valor_desconto:amount,valor_total:totalAfter(amount)});
         try {
           const fresh=await api.order(storeId,order.id);
           if(fresh)confirmOrder(cache,storeId,fresh,current);else refresh();
@@ -42,7 +45,7 @@ function ToolModal({kind,order,storeId,close,refresh}: {kind:'discount'|'details
         close();
       } else {
         const saved=await assignCourier(storeId,order.id,courierId||null);
-        confirmMutation(cache,storeId,current,{motoboy_id:saved.motoboy_id,motoboy_comissao:saved.motoboy_comissao});state.retry();
+        confirmMutation(cache,storeId,current,{entregador_id:saved.entregador_id});state.retry();
       }
     }catch(e:any){setError(e.message);if(e.uncertain){setUncertain(true);refresh();}}
     finally{lock.current=false;setBusy(false);}
@@ -59,16 +62,17 @@ function ToolModal({kind,order,storeId,close,refresh}: {kind:'discount'|'details
         {kind==='discount'?<View style={s.card}>
           <View style={s.row}><View style={s.flex}><Button title="Valor em R$" secondary={type!=='valor'} disabled={busy} onPress={()=>{setType('valor');setValue('0')}}/></View><View style={s.flex}><Button title="Percentual" secondary={type!=='percentual'} disabled={busy} onPress={()=>{setType('percentual');setValue('0')}}/></View></View>
           <Text style={s.label}>{type==='valor'?'Desconto em reais':'Desconto em %'}</Text><TextInput accessibilityLabel="Valor do desconto" keyboardType="decimal-pad" style={s.input} value={value} onChangeText={setValue} editable={!busy&&!uncertain}/>
+          {preview!==undefined&&<Text style={s.subtitle}>Total com entrega após desconto · {money(preview)}</Text>}
           <Button title={busy?'Salvando…':'Aplicar desconto'} disabled={busy||uncertain||state.loading} onPress={()=>void save()}/>
         </View>:<>
           <View style={s.card}><Text style={s.cardTitle}>Itens do pedido</Text>{current.pedido_itens.map(item=><View key={item.id} style={{gap:5}}><Text style={s.label}>{item.quantidade}× {item.nome}{item.variante_nome?` · ${item.variante_nome}`:''}</Text>{addons(item).map((a,i)=><Text key={i} style={s.details}>+ {a.quantidade}× {a.nome}</Text>)}</View>)}</View>
           <View style={s.card}><Text style={s.cardTitle}>Pagamento e entrega</Text><Text style={s.details}>{current.forma_pagamento?.join(' + ')||'Não informado'} · {current.pago?'Pago':'Pagamento pendente'}</Text><Text style={s.details}>{current.tipo_entrega==='retirada'?'Retirada no balcão':[current.endereco_entrega,current.numero_entrega,current.bairro_entrega,current.complemento_entrega].filter(Boolean).join(', ')||'Endereço não informado'}</Text><Text style={s.details}>{current.observacoes||'Sem observações.'}</Text></View>
-          <View style={s.card}><Text style={s.cardTitle}>Entregador</Text>
-            <OrderActionButton title="Sem entregador" kind={!current.motoboy_id?'edit':'normal'} disabled={busy} onPress={()=>void save(null)}/>
-            {state.data?.couriers.filter(m=>m.ativo||m.id===current.motoboy_id).map(m=><OrderActionButton key={m.id} title={`${m.nome}${!m.ativo?' · Inativo':''}${m.id===current.motoboy_id?' ✓':''}`} kind={m.id===current.motoboy_id?'edit':'normal'} disabled={busy||!m.ativo} onPress={()=>void save(m.id)}/>)}
+          {current.status!=="entregue"&&current.status!=="cancelado"&&current.tipo_entrega!=="retirada"&&current.tipo_entrega!=="mesa"&&<View style={s.card}><Text style={s.cardTitle}>Entregador</Text>
+            <OrderActionButton title="Sem entregador" kind={!current.entregador_id?'edit':'normal'} disabled={busy} onPress={()=>void save(null)}/>
+            {state.data?.couriers.filter(m=>m.ativo||m.id===current.entregador_id).map(m=><OrderActionButton key={m.id} title={`${m.nome}${!m.ativo?' · Inativo':''}${m.id===current.entregador_id?' ✓':''}`} kind={m.id===current.entregador_id?'edit':'normal'} disabled={busy||!m.ativo} onPress={()=>void save(m.id)}/>)}
             {Number(current.motoboy_comissao)>0?<Text style={s.subtitle}>Comissão registrada: {money(current.motoboy_comissao||0)}</Text>:null}
             {busy?<Text style={s.subtitle}>Salvando…</Text>:null}
-          </View>
+          </View>}
         </>}
       </>:null}
     </ScrollView>

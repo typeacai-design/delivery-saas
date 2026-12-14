@@ -1,3 +1,4 @@
+import {Toolbar} from "./MerchantTools";
 import OrderActions from "./OrderActions";
 import DateRangeFilter, { type DayRange } from "./DateRangeFilter";
 import MoreScreen from "./MoreScreen";
@@ -72,7 +73,8 @@ import {
   type Store,
 } from "./domain";
 
-const callback = "wedelivery://auth/callback";
+const previewBuild = process.env.EXPO_PUBLIC_PREVIEW === "1";
+const callback = previewBuild ? "wdtestappx://auth/callback" : "wedelivery://auth/callback";
 const exchanges = new Map<string, Promise<void>>();
 async function finishGoogle(url: string) {
   const code = oauthCode(url, callback);
@@ -198,14 +200,15 @@ function Login() {
             onPress={() => void signIn(false)}
           />
           <Text style={s.or}>ou</Text>
-          <Button
+          {!previewBuild && <Button
             title="Continuar com Google"
             secondary
             disabled={busy}
             onPress={() => void signIn(true)}
-          />
+          />}
+          <Button title="Acesso da equipe" secondary disabled={busy} onPress={()=>void Linking.openURL("https://wedelivery.site/acesso").catch(()=>setError("Não foi possível abrir o acesso da equipe."))}/>
         </View>
-        <Text style={s.footnote}>Prévia Android · Acesso do lojista</Text>
+        <Text style={s.footnote}>{previewBuild ? "Teste 0.4.2 · Dados reais da loja" : "Acesso do lojista"}</Text>
       </ScrollView>
     </KeyboardAvoidingView>
   );
@@ -882,6 +885,7 @@ function Merchant({ store, changeStore }: { store: Store; changeStore?: () => vo
   const saved = () => { cache.invalidate(`orders:${store.id}:`); cache.invalidate(`home:${store.id}`); cache.invalidate(`finance:${store.id}:`); };
   return <View style={s.flex}>
     {changeStore ? <View style={{ paddingHorizontal: 24, paddingTop: 8 }}><Pressable accessibilityRole="button" onPress={changeStore} style={m.footerLink}><Text style={m.footerText}>Trocar loja</Text></Pressable></View> : null}
+    <Toolbar key={store.id} storeId={store.id} navigate={path=>{ const target:Record<string,Tab>={"/dashboard":"home","/pedidos":"orders","/cardapio":"catalog","/financeiro":"finance","/mais":"more"}; if(path==="/pedidos/novo"){setCreating(true);return true} if(!target[path])return false;selectTab(target[path]);return true}}/>
     {alertError ? <Notice text={alertError} /> : null}
     <View style={s.flex}>
       {visited.home ? <View style={[s.flex, tab !== 'home' && { display: 'none' }]}><HomeScreen store={store} active={tab === 'home'} openOrders={() => selectTab('orders')} newOrder={() => setCreating(true)} /></View> : null}

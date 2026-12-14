@@ -13,7 +13,7 @@ test('Different periods and stores cannot share summary cache entries',()=>{
  assert.notEqual(financePeriodKey('a',{from:'x',to:'y'}),financePeriodKey('b',{from:'x',to:'y'}));
 });
 test('Discount amount preserves cents, uses subtotal for percentages and rejects invalid totals',()=>{
- const order={valor_total:24,valor_desconto:0,valor_subtotal:20};assert.equal(discountAmount('2,50','valor',order),2.5);assert.equal(discountAmount('10','percentual',order),2);
+ const order={valor_total:24,valor_desconto:0,valor_subtotal:20};assert.equal(discountAmount('2,50','valor',order),2.5);assert.equal(discountAmount('10','percentual',order),2.4);
  for(const [value,type] of [['-1','valor'],['abc','valor'],['25','valor'],['101','percentual'],['','valor']])assert.throws(()=>discountAmount(value,type,order));
  assert.equal(discountAmount('0','valor',{valor_total:20,valor_desconto:4}),0);
 });

@@ -43,10 +43,10 @@ test('Delivered card buttons follow the website order with eight functioning con
  await act(async()=>{button(t,'Copiar link de avaliação').props.onPress()});assert.equal(h.calls[0][2],'POST');assert.equal(h.copies[0],'https://wedelivery.site/avaliar/'+'a'.repeat(43));
  await act(async()=>{t.unmount()});
 });
-test('Discount uses the validated atomic order API and lets the server calculate totals',async()=>{
+test('Discount uses the validated atomic order API and checks the expected total with delivery',async()=>{
  const h=setup();let t;await act(async()=>{t=create(React.createElement(h.Component,h.props))});
  await act(async()=>{button(t,'Desconto').props.onPress()});const input=t.root.findByType('input');await act(async()=>{input.props.onChangeText('2,50')});
- await act(async()=>{button(t,'Aplicar desconto').props.onPress()});assert.equal(h.calls[0][1],`/api/pedidos/${order.id}`);assert.equal(h.calls[0][2],'PATCH');assert.equal(h.calls[0][3].valor_desconto,2.5);assert.equal(h.calls[0][3].valor_total,undefined);
+ await act(async()=>{button(t,'Aplicar desconto').props.onPress()});assert.equal(h.calls[0][1],`/api/pedidos/${order.id}/desconto`);assert.equal(h.calls[0][2],'PATCH');assert.equal(h.calls[0][3].valor_desconto,2.5);assert.equal(h.calls[0][3].valor_total,21.5);
  await act(async()=>{t.unmount()});
 });
 test('Cancelled card requires confirmation before deleting and has no review link',async()=>{

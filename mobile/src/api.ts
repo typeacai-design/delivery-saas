@@ -38,7 +38,7 @@ export async function stores(signal: AbortSignal): Promise<Store[]> {
   return data || [];
 }
 const orderFields =
-  "id,codigo,status,valor_total,valor_subtotal,taxa_entrega,valor_desconto,data_criacao,cliente_nome,cliente_whatsapp,forma_pagamento,endereco_entrega,numero_entrega,complemento_entrega,bairro_entrega,observacoes,tipo_entrega,pago,motoboy_id,motoboy_comissao,pedido_itens(id,nome,quantidade,observacao,variante_nome,complementos,pedido_complementos(nome,quantidade,valor))";
+  "id,codigo,status,valor_total,valor_subtotal,taxa_entrega,valor_desconto,data_criacao,cliente_nome,cliente_whatsapp,forma_pagamento,endereco_entrega,numero_entrega,complemento_entrega,bairro_entrega,observacoes,tipo_entrega,pago,entregador_id,motoboy_comissao,pedido_itens(id,nome,quantidade,observacao,variante_nome,complementos,pedido_complementos(nome,quantidade,valor))";
 export async function orders(
   storeId: string,
   period: Period,

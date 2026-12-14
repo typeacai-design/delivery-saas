@@ -1,3 +1,4 @@
+import {TableCodes} from "./TableCodes"
 import { useCallback, useState } from "react";
 import {
   ActivityIndicator,
@@ -80,7 +81,7 @@ export default function TablesScreen({ storeId }: { storeId: string }) {
         />
       </View>
       {tab === "cadastro" ? (
-        <EntityScreen storeId={storeId} entityId="tables" />
+        <><TableCodes key={storeId} storeId={storeId} /><EntityScreen storeId={storeId} entityId="tables" /></>
       ) : (
         <ScrollView contentContainerStyle={s.content}>
           <Button

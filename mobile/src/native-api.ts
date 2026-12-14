@@ -275,43 +275,6 @@ export async function nativeRequest(
       return { ok: true, slug };
     }
   }
-  if (p === "/api/tickets") {
-    if (method === "GET")
-      return {
-        tickets: await all(
-          "tickets",
-          "id,assunto,descricao,categoria,prioridade,status,resposta_admin,created_at",
-          storeId,
-          "created_at",
-          signal,
-        ),
-      };
-    if (method === "POST") {
-      if (
-        !String(body.assunto || "").trim() ||
-        !String(body.descricao || "").trim()
-      )
-        throw new Error("Preencha assunto e descrição.");
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
-      if (!user) throw new Error("Entre novamente.");
-      return unwrap(
-        await supabase
-          .from("tickets")
-          .insert({
-            tenant_id: storeId,
-            user_id: user.id,
-            assunto: String(body.assunto).trim(),
-            descricao: String(body.descricao).trim(),
-            categoria: body.categoria || "duvida",
-            prioridade: body.prioridade || "normal",
-          })
-          .select("id")
-          .single(),
-      );
-    }
-  }
   if (p === "/api/mesas") {
     if (method === "GET")
       return {
@@ -409,52 +372,6 @@ export async function nativeRequest(
           .single(),
       );
       return { success: true };
-    }
-  }
-  if (p === "/api/membros-equipe") {
-    if (method === "GET")
-      return {
-        membros: await all(
-          "membros_equipe",
-          "id,nome,username,perfil,ativo,created_at",
-          storeId,
-          "nome",
-          signal,
-        ),
-      };
-    // Password creation/reset remains with the existing server; this preview never stores legacy plaintext passwords.
-    if (method === "POST" || body.senha)
-      throw new Error(
-        "Cadastro e redefinição de senha da equipe ainda não estão disponíveis nesta versão de testes.",
-      );
-    if (method === "PATCH" && id) {
-      const values: Row = {};
-      if (body.nome !== undefined)
-        values.nome = String(body.nome).trim().slice(0, 80);
-      if (body.ativo !== undefined) values.ativo = body.ativo === true;
-      return {
-        membro: unwrap(
-          await supabase
-            .from("membros_equipe")
-            .update(values)
-            .eq("tenant_id", storeId)
-            .eq("id", id)
-            .select("id,nome,username,perfil,ativo")
-            .single(),
-        ),
-      };
-    }
-    if (method === "DELETE" && id) {
-      unwrap(
-        await supabase
-          .from("membros_equipe")
-          .delete()
-          .eq("tenant_id", storeId)
-          .eq("id", id)
-          .select("id")
-          .single(),
-      );
-      return { ok: true };
     }
   }
   const orderMatch = p.match(/^\/api\/pedidos\/([a-f\d-]{36})(\/status)?$/i);

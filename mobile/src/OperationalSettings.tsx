@@ -75,7 +75,6 @@ export default function OperationalSettings({
                   },
                 ]),
               ),
-              excecoes_horario: state.data.excecoes_horario || [],
             }
           : JSON.parse(JSON.stringify(state.data)),
       );
@@ -144,13 +143,6 @@ export default function OperationalSettings({
           ),
       },
     ]);
-  const updateException = (i: number, value: any) =>
-    setDraft({
-      ...draft,
-      excecoes_horario: draft.excecoes_horario.map((x: any, j: number) =>
-        j === i ? value : x,
-      ),
-    });
   return (
     <ScrollView
       contentContainerStyle={s.content}
@@ -226,57 +218,6 @@ export default function OperationalSettings({
               </Disclosure>
             );
           })}
-          <View style={s.card}>
-            <Text style={s.cardTitle}>Exceções por data</Text>
-            {draft.excecoes_horario.map((ex: any, i: number) => (
-              <View key={i} style={s.card}>
-                {input(
-                  ex,
-                  (v) => updateException(i, v),
-                  "data",
-                  "Data (AAAA-MM-DD)",
-                )}
-                {input(
-                  ex,
-                  (v) => updateException(i, v),
-                  "abre",
-                  "Abre (HH:MM)",
-                )}
-                {input(
-                  ex,
-                  (v) => updateException(i, v),
-                  "fecha",
-                  "Fecha (HH:MM)",
-                )}
-                {input(ex, (v) => updateException(i, v), "motivo", "Motivo")}
-                <Button
-                  title="Remover exceção"
-                  secondary
-                  onPress={() =>
-                    setDraft({
-                      ...draft,
-                      excecoes_horario: draft.excecoes_horario.filter(
-                        (_: any, j: number) => j !== i,
-                      ),
-                    })
-                  }
-                />
-              </View>
-            ))}
-            <Button
-              title="Adicionar exceção"
-              secondary
-              onPress={() =>
-                setDraft({
-                  ...draft,
-                  excecoes_horario: [
-                    ...draft.excecoes_horario,
-                    { data: "", abre: "08:00", fecha: "22:00", motivo: "" },
-                  ],
-                })
-              }
-            />
-          </View>
           <Button
             title="Salvar horários"
             disabled={busy}
@@ -285,18 +226,9 @@ export default function OperationalSettings({
                 for (const h of Object.values(draft.horarios_dias) as any[])
                   if (h.ativo && (!validTime(h.abre) || !validTime(h.fecha)))
                     throw new Error("Confira os horários no formato HH:MM.");
-                for (const e of draft.excecoes_horario)
-                  if (
-                    !/^\d{4}-\d{2}-\d{2}$/.test(e.data) ||
-                    !validTime(e.abre) ||
-                    !validTime(e.fecha)
-                  )
-                    throw new Error(
-                      "Confira as datas e horários das exceções.",
-                    );
                 await saveConfig(storeId, {
                   horarios_dias: draft.horarios_dias,
-                  excecoes_horario: draft.excecoes_horario,
+                  excecoes_horario: [],
                 });
               })
             }

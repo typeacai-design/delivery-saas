@@ -1,3 +1,4 @@
+import {Retro,EditClient} from "./MerchantTools";
 import { useCallback, useEffect, useState } from "react";
 import {
   ActivityIndicator,
@@ -61,7 +62,7 @@ export default function MarketingScreen({ storeId }: { storeId: string }) {
               ? "id,cliente_nome,cliente_whatsapp,itens,valor_total,ultimo_acesso,recuperado"
               : tab === "reviews"
                 ? "id,cliente_nome,cliente_whatsapp,nota,comentario,aprovado,resposta_admin,created_at"
-                : "id,nome,telefone,email,data_nascimento,total_pedidos,saldo_cashback,ltv,tags";
+                : "id,nome,telefone,email,endereco,bairro,data_nascimento,total_pedidos,saldo_cashback,ltv,tags";
         const rows = await readAll(() => {
           let q = supabase
             .from(table)
@@ -259,6 +260,7 @@ export default function MarketingScreen({ storeId }: { storeId: string }) {
             <Notice text={state.error} retry={state.retry} />
           ) : tab === "loyalty" ? (
             <>
+              <Retro storeId={storeId}/>
               <View style={s.card}>
                 {[
                   ["fidelidade_ativo", "Pontos por produto"],
@@ -435,6 +437,7 @@ export default function MarketingScreen({ storeId }: { storeId: string }) {
                     </Text>
                     {tab === "clients" ? (
                       <>
+                        <EditClient storeId={storeId} row={r} reload={state.retry}/>
                         <Text style={s.subtitle}>
                           {r.total_pedidos || 0} pedidos · Total{" "}
                           {money(r.ltv || 0)}

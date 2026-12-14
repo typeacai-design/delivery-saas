@@ -56,7 +56,7 @@ export type Order = {
   valor_subtotal?: number | string;
   valor_desconto?: number | string;
   taxa_entrega?: number | string;
-  motoboy_id?: string | null;
+  entregador_id?: string | null;
   motoboy_comissao?: number | string | null;
   pedido_itens: OrderItem[];
 };

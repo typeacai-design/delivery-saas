@@ -1,5 +1,6 @@
+import {Team,Support} from "./MerchantTools";
 import { useState } from "react";
-import { Pressable, ScrollView, View } from "react-native";
+import { Alert, Linking, Pressable, ScrollView, View } from "react-native";
 import {
   BarChart3,
   ChevronLeft,
@@ -113,10 +114,10 @@ export default function MoreScreen({ storeId }: { storeId: string }) {
             </Pressable>
           ) : null}
         </ScrollView>
-      ) : page === "profile" || page === "design" ? (
+      ) : page === "team" ? <Team storeId={storeId}/> : page === "support" ? <Support storeId={storeId}/> : page === "profile" || page === "design" ? (
         <SettingsForms key={page} storeId={storeId} mode={page} />
       ) : page === "reports" ? (
-        <ReportsScreen storeId={storeId} />
+        <><Button title="Relatórios completos na web" secondary onPress={()=>void Linking.openURL("https://wedelivery.site/relatorios").catch(()=>Alert.alert("Não foi possível abrir os relatórios."))}/><ReportsScreen storeId={storeId} /></>
       ) : page === "marketing" ? (
         <MarketingScreen storeId={storeId} />
       ) : page === "tables" ? (

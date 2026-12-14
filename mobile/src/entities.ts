@@ -158,64 +158,6 @@ export const entities: Record<string, Entity> = {
   },
 };
 Object.assign(entities, {
-  team: {
-    title: "Equipe",
-    table: "membros_equipe",
-    endpoint: "/api/membros-equipe",
-    dataKey: "membros",
-    order: "nome",
-    fields: [
-      field("nome", "Nome", undefined, true),
-      {
-        ...field("username", "Nome de acesso", undefined, true),
-        createOnly: true,
-      },
-      { ...field("senha", "Senha", "password"), initial: "" },
-      {
-        ...field("perfil", "Função", "choice", true, "attendant"),
-        createOnly: true,
-        choices: [
-          ["attendant", "Atendimento"],
-          ["cozinha", "Cozinha"],
-          ["motoboy", "Motoboy"],
-        ],
-      },
-      field("ativo", "Ativo", "boolean", false, true),
-    ],
-  },
-  support: {
-    title: "Suporte",
-    table: "tickets",
-    endpoint: "/api/tickets",
-    dataKey: "tickets",
-    order: "created_at",
-    createOnly: true,
-    titleKey: "assunto",
-    fields: [
-      field("assunto", "Assunto", undefined, true),
-      field("descricao", "Descrição", undefined, true),
-      {
-        ...field("categoria", "Categoria", "choice", true, "duvida"),
-        choices: [
-          ["duvida", "Dúvida"],
-          ["bug", "Problema no sistema"],
-          ["billing", "Cobrança"],
-          ["sugestao", "Sugestão"],
-        ],
-      },
-      {
-        ...field("prioridade", "Prioridade", "choice", true, "normal"),
-        choices: [
-          ["baixa", "Baixa"],
-          ["normal", "Normal"],
-          ["alta", "Alta"],
-          ["urgente", "Urgente"],
-        ],
-      },
-      { ...field("resposta_admin", "Resposta do suporte"), readOnly: true },
-      { ...field("status", "Situação"), readOnly: true },
-    ],
-  },
   tables: {
     title: "Mesas",
     table: "mesas",
@@ -331,12 +273,6 @@ export function entityPayload(entity: Entity, form: DataRow) {
       }
     }
   }
-  if (
-    entity.table === "membros_equipe" &&
-    ((!form.id && !payload.senha) ||
-      (payload.senha && payload.senha.length < 6))
-  )
-    throw new Error("A senha deve ter pelo menos seis caracteres.");
   if (
     entity.table === "despesas" &&
     (payload.dia_vencimento < 1 || payload.dia_vencimento > 31)

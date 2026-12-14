@@ -24,8 +24,7 @@ export async function request<T = any>(
       "/api/turnos-capacidade",
       "/api/mapbox",
       "/api/whatsapp-pedido",
-    ].includes(p) ||
-    (p === "/api/membros-equipe" && method !== "GET")
+    ].includes(p)
   )
     return webRequest<T>(storeId, path, method, body, signal);
   return (await nativeRequest(
