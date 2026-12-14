@@ -1167,9 +1167,9 @@ function LayoutClassico({ data, busca, setBusca, categoriaAtiva, setCategoriaAti
               <button
                 key={produto.id}
                 onClick={() => onAbrirModal(produto)}
-              className="wd-product-card rounded-3xl overflow-hidden text-left hover:shadow-lg transition-all active:scale-95"
+              className="wd-product-card flex flex-col items-stretch min-w-0 rounded-3xl overflow-hidden text-left hover:shadow-lg transition-all active:scale-95"
               >
-                <div className="wd-product-image relative overflow-hidden rounded-t-3xl bg-white" style={{ aspectRatio: '1 / 1', width: '100%' }}>
+                <div className="wd-product-image shrink-0 relative overflow-hidden rounded-t-3xl bg-white" style={{ aspectRatio: '1 / 1', width: '100%' }}>
                   {produto.imagem_url ? (
                     <img
                       src={produto.imagem_url.includes('supabase.co/storage') ? `${produto.imagem_url.split('?')[0]}?width=600&height=600&resize=cover&quality=80` : produto.imagem_url}
@@ -1198,12 +1198,12 @@ function LayoutClassico({ data, busca, setBusca, categoriaAtiva, setCategoriaAti
                     </div>
                   )}
                 </div>
-                <div className="p-3">
+                <div className="p-3 flex flex-col grow">
                   <h3 className="wd-title font-bold text-sm leading-tight mb-1">{produto.nome}</h3>
                   {produto.descricao && (
                     <p className="wd-description text-xs line-clamp-2 mb-2">{produto.descricao}</p>
                   )}
-                  <div className="flex items-center gap-2 mb-2">
+                  <div className="mt-auto flex items-center gap-2 mb-2">
                     <ProductPreco produto={produto} variants={data.variantes.filter((v: any) => v.produto_id === produto.id)} />
                     {produto.tempo_preparo_min && (
                       <span
