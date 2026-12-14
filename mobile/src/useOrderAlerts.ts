@@ -11,12 +11,13 @@ export function useOrderAlerts(
     const tracker = new OrderAlertTracker(),
       player = createAudioPlayer(require("../assets/order-alert.wav"));
     player.loop = true;
+    player.volume = 1;
     let alive = true,
       loading = false;
     function reconcile() {
       try {
         if (AppState.currentState === "active" && tracker.pending.size) {
-          player.play();
+          if (!player.playing) player.play();
         } else player.pause();
       } catch {
         if (alive) onError("Não foi possível tocar o alerta de novos pedidos.");
@@ -29,8 +30,9 @@ export function useOrderAlerts(
       if (alive) onError("Não foi possível preparar o som de novos pedidos.");
     });
     async function sync() {
-      if (loading) return;
+      if (!alive || loading) return;
       loading = true;
+      const revision = tracker.revision;
       try {
         const list: AlertOrder[] = [];
         for (let from = 0; ; from += 100) {
@@ -47,20 +49,8 @@ export function useOrderAlerts(
           if (!data || data.length < 100) break;
         }
         if (!alive) return;
-        tracker.snapshot(list);
-        // Pending orders absent from the new-stage query require an explicit status read.
-        const absent = [...tracker.pending].filter(
-          (id) => !list.some((o) => o.id === id),
-        );
-        if (absent.length) {
-          const { data, error } = await supabase
-            .from("pedidos")
-            .select("id,status,deleted_at,data_criacao")
-            .eq("tenant_id", storeId)
-            .in("id", absent);
-          if (error) throw error;
-          for (const o of data || []) tracker.receive(o, false);
-        }
+        tracker.snapshot(list, revision);
+        onError("");
         if (alive) reconcile();
       } catch {
         if (alive)
@@ -89,20 +79,16 @@ export function useOrderAlerts(
           }
           const row = payload.new as AlertOrder;
           if (row?.id) {
-            tracker.receive(
-              row,
-              !!row.data_criacao &&
-                new Date(row.data_criacao).getTime() >= tracker.startedAt,
-            );
+            tracker.receive(row);
             reconcile();
           } else void sync();
         },
       )
-      .subscribe();
+      .subscribe(status => { if (alive && status === "SUBSCRIBED") void sync(); });
     void sync();
     const timer = setInterval(() => {
-      if (AppState.currentState === "active") void sync();
-    }, 15000);
+      if (AppState.currentState === "active") { reconcile(); void sync(); }
+    }, 5000);
     const listener = AppState.addEventListener("change", (state) => {
       if (state === "active") void sync();
       else player.pause();

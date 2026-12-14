@@ -25,7 +25,7 @@ def update_manifest(raw):
     def change_string(index):
         assert strings[index]=='0.4.1','Unexpected baseline version name'
         pos,count=offsets[index]
-        value='0.4.2'.encode('utf-8' if utf8 else 'utf-16-le')
+        value='0.4.3'.encode('utf-8' if utf8 else 'utf-16-le')
         assert len(value)==count
         data[pos:pos+count]=value
     pos=struct.unpack_from('<H',data,2)[0]
@@ -44,8 +44,8 @@ def update_manifest(raw):
                 else:
                     n,cursor=length16(start_pos);raw_string=data[cursor:cursor+n*2];text=raw_string.decode('utf-16-le');offsets.append((cursor,n*2))
                 if text.startswith('site.wedelivery.lojista') and text not in ('site.wedelivery.lojista.MainApplication','site.wedelivery.lojista.MainActivity'):
-                    text=text.replace('site.wedelivery.lojista','site.wedelivery.preview')
-                if text=='wedelivery': text='wdtestappx'
+                    text=text.replace('site.wedelivery.lojista','site.wedelivery.teste43')
+                if text=='wedelivery': text='wdtestap43'
                 loc,sz=offsets[-1]
                 val=text.encode('utf-8' if utf8 else 'utf-16-le')
                 assert len(val)==sz
@@ -62,7 +62,7 @@ def update_manifest(raw):
                     value=struct.unpack_from('<I',data,attr+16)[0]
                     if strings[name]=='versionCode':
                         assert value_type==0x10 and value==12
-                        struct.pack_into('<I',data,attr+16,13);changed_code=True
+                        struct.pack_into('<I',data,attr+16,14);changed_code=True
                     elif strings[name]=='versionName':
                         assert value_type==3
                         change_string(value)
@@ -99,7 +99,7 @@ def main():
                 if entry.filename=='AndroidManifest.xml':value=update_manifest(value)
                 elif entry.filename=='resources.arsc':
                     assert value.count(b'We Delivery')==1
-                    value=value.replace(b'We Delivery',b'WD Teste 42')
+                    value=value.replace(b'We Delivery',b'WD Teste 43')
                 elif entry.filename=='assets/index.android.bundle':value=bundle
                 out.writestr(entry,value)
     with zipfile.ZipFile(args.output) as out:assert out.testzip() is None

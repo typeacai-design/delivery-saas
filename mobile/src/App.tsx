@@ -74,7 +74,7 @@ import {
 } from "./domain";
 
 const previewBuild = process.env.EXPO_PUBLIC_PREVIEW === "1";
-const callback = previewBuild ? "wdtestappx://auth/callback" : "wedelivery://auth/callback";
+const callback = previewBuild ? "wdtestap43://auth/callback" : "wedelivery://auth/callback";
 const exchanges = new Map<string, Promise<void>>();
 async function finishGoogle(url: string) {
   const code = oauthCode(url, callback);
@@ -208,7 +208,7 @@ function Login() {
           />}
           <Button title="Acesso da equipe" secondary disabled={busy} onPress={()=>void Linking.openURL("https://wedelivery.site/acesso").catch(()=>setError("Não foi possível abrir o acesso da equipe."))}/>
         </View>
-        <Text style={s.footnote}>{previewBuild ? "Teste 0.4.2 · Dados reais da loja" : "Acesso do lojista"}</Text>
+        <Text style={s.footnote}>{previewBuild ? "Teste 0.4.3 · Dados reais da loja" : "Acesso do lojista"}</Text>
       </ScrollView>
     </KeyboardAvoidingView>
   );
