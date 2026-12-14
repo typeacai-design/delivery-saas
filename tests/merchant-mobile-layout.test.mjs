@@ -85,22 +85,28 @@ test('order card displays all operational information before actions and forward
   assert.match(pickup, /Retirada no balcão/); assert.match(pickup, /Apagar/); assert.doesNotMatch(pickup, /ENDEREÇO DE ENTREGA/)
 })
 
-test('alarm ignores initial/old/duplicate orders and waits for every new arrival to be resolved', () => {
+test('orders in novo ring on entry, reload, return to novo and after a missed event', () => {
   const { OrderAlertTracker } = load('src/lib/order-alert-tracker.ts')
-  const tracker = new OrderAlertTracker(new Date('2026-10-30T20:00:00Z').getTime())
-  tracker.snapshot([{ id: 'old', status: 'novo' }]); assert.equal(tracker.pending.size, 0)
-  tracker.receive({ id: 'old', status: 'novo' }); assert.equal(tracker.pending.size, 0)
-  tracker.snapshot([{ id: 'historical', status: 'novo', data_criacao: '2026-10-29T20:00:00Z' }]); assert.equal(tracker.pending.size, 0)
-  tracker.receive({ id: 'unknown-update', status: 'novo' }, false); assert.equal(tracker.pending.size, 0)
-  tracker.receive({ id: 'new-a', status: 'novo' }); tracker.receive({ id: 'new-a', status: 'novo' }); tracker.receive({ id: 'new-b', status: 'novo' })
-  assert.equal(tracker.pending.size, 2)
-  tracker.receive({ id: 'old', status: 'preparando' }, false); assert.equal(tracker.pending.size, 2)
-  tracker.receive({ id: 'new-a', status: 'preparando' }, false); assert.deepEqual([...tracker.pending], ['new-b'])
-  tracker.snapshot([]); assert.deepEqual([...tracker.pending], ['new-b'], 'paginated fetch cannot silence a pending order')
-  tracker.receive({ id: 'new-b', status: 'cancelado' }, false); assert.equal(tracker.pending.size, 0)
-  tracker.snapshot([{ id: 'missed-realtime', status: 'novo' }]); assert.equal(tracker.pending.size, 1, 'polling recovers a missed INSERT')
-  tracker.receive({ id: 'missed-realtime', status: 'novo', deleted_at: 'now' }, false); assert.equal(tracker.pending.size, 0)
-  const reload = new OrderAlertTracker(); reload.snapshot([{ id: 'old', status: 'novo' }]); assert.equal(reload.pending.size, 0, 'reload is silent')
+  const t = new OrderAlertTracker()
+  const a = { id: 'a', status: 'novo', data_criacao: '2020-01-01' }
+  const b = { id: 'b', status: 'novo' }
+  t.snapshot([a, b, { id:'deleted',status:'novo',deleted_at:'today' }])
+  t.receive(a)
+  assert.deepEqual([...t.pending], ['a','b'])
+  const revision = t.revision
+  t.receive({ ...a, status:'preparando' })
+  assert.equal(t.snapshot([a,b], revision), false)
+  assert.deepEqual([...t.pending], ['b'])
+  t.receive({ ...b, status:'cancelado' })
+  assert.equal(t.pending.size, 0)
+  t.receive(a)
+  assert.equal(t.pending.size, 1)
+  t.snapshot([])
+  assert.equal(t.pending.size, 0)
+  t.snapshot([a])
+  assert.equal(t.pending.size, 1)
+  t.remove('a')
+  assert.equal(t.pending.size, 0)
 })
 
 test('Hoje/Ontem use exact calendar days, including month and year boundaries', () => {
@@ -115,10 +121,11 @@ test('global audio stays silent on load/first touch, loops for arrivals, and sto
   const original = Object.fromEntries(['window','document','fetch'].map(key => [key, globalThis[key]]))
   t.after(() => { for (const [key, value] of Object.entries(original)) { if (value === undefined) delete globalThis[key]; else globalThis[key] = value } })
   const events = {}, listeners = {}, states = [], sources = []
-  let effect, removed = false
+  let removed = false
   const channel = { on(kind, filter, callback) { events[filter.event] = callback; return this }, subscribe(callback) { callback('SUBSCRIBED'); return this } }
   class AudioContextMock {
-    state = 'suspended'; destination = {}
+    state = 'suspended'; destination = {}; sampleRate = 8000
+    createBuffer() {return {getChannelData:()=>new Float32Array(24000)}}
     resume() { this.state = 'running'; return Promise.resolve() }
     decodeAudioData() { return Promise.resolve({ decoded: true }) }
     createGain() { return { gain: { value: 0 }, connect() {}, disconnect() {} } }
@@ -127,13 +134,39 @@ test('global audio stays silent on load/first touch, loops for arrivals, and sto
   }
   globalThis.window = { AudioContext: AudioContextMock, addEventListener(name, cb) { listeners[name] = cb }, removeEventListener(name) { delete listeners[name] }, setInterval() { return 1 } }
   globalThis.document = { visibilityState: 'visible', addEventListener(name, cb) { listeners[name] = cb }, removeEventListener(name) { delete listeners[name] } }
-  globalThis.fetch = async url => url.includes('/sounds/') ? { ok: true, arrayBuffer: async () => new ArrayBuffer(1) } : { ok: true, json: async () => ({ ok: true, tenantId: 'store', pedidos: [{ id: 'old', status: 'novo', data_criacao: '2026-01-01T00:00:00Z' }] }) }
-  const react = { ...React, useRef: initial => ({ current: initial }), useEffect(cb) { effect = cb }, useState: () => [0, n => states.push(n)] }
+  globalThis.fetch = async () => ({ok:true,arrayBuffer:async()=>new ArrayBuffer(1)})
+  const hooks = []
+  let index = 0
+  function renderPanel() {
+    index = 0
+    Global({children:null,tenantId:'store'})
+  }
+  const react = { ...React,
+    useRef(initial) {return hooks[index++] ??= {current:initial}},
+    useEffect(cb,deps) {
+      const n = index++, old = hooks[n]
+      if (!old || deps.some((v,i)=>v!==old.deps[i])) {
+        old?.cleanup?.()
+        hooks[n]={deps,cleanup:cb()}
+      }
+    },
+    useState(initial) {
+      const n=index++, state=hooks[n] ??= {value:initial}
+      return [state.value, value=>{
+        if(state.value===value)return
+        state.value=value
+        if (!n) states.push(value)
+        queueMicrotask(renderPanel)
+      }]
+    }
+  }
+  const query = {select(){return this},eq(){return this},is(){return this},order(){return this},range(){return this},async abortSignal(){return {data:[]}}}
   const Global = load('src/components/global-som-pedidos.tsx', react, {
-    '@/lib/active-tenant-client': { activeTenantId: async () => 'store' },
-    '@/lib/supabase/client': { createClient: () => ({ channel: () => channel, removeChannel() { removed = true } }) },
+    '@/lib/supabase/client': {createClient:()=>({from:()=>query,channel:()=>channel,removeChannel(){removed=true}})}
   }).default
-  Global({ children: null }); const cleanup = effect()
+  renderPanel()
+  const cleanup=()=>hooks.forEach(h=>h.cleanup?.())
+  for(const eventType of ['INSERT','UPDATE']) events[eventType]=payload=>events['*']({...payload,eventType})
   const flush = () => new Promise(resolve => setImmediate(resolve))
   await flush(); assert.equal(sources.length, 0)
   listeners.pointerdown(); await flush(); assert.equal(sources.length, 0, 'unlock never plays the alert')
@@ -141,8 +174,8 @@ test('global audio stays silent on load/first touch, loops for arrivals, and sto
   assert.equal(sources.length, 1); assert.equal(sources[0].starts, 1); assert.equal(sources[0].loop, true)
   events.INSERT({ new: { id: 'b', status: 'novo' } }); events.UPDATE({ new: { id: 'old', status: 'preparando' } }); assert.equal(sources[0].stops, 0)
   events.UPDATE({ new: { id: 'a', status: 'preparando' } }); assert.equal(states.at(-1), 1); assert.equal(sources[0].stops, 0)
-  events.UPDATE({ new: { id: 'b', status: 'cancelado' } }); assert.equal(states.at(-1), 0); assert.equal(sources[0].stops, 1)
-  events.INSERT({ new: { id: 'c', status: 'novo' } }); assert.equal(sources.length, 2)
+  events.UPDATE({ new: { id: 'b', status: 'cancelado' } }); await flush(); assert.equal(states.at(-1), 0); assert.equal(sources[0].stops, 1)
+  events.INSERT({ new: { id: 'c', status: 'novo' } }); await flush(); assert.equal(sources.length, 2)
   cleanup(); assert.equal(sources[1].stops, 1); assert.equal(removed, true); assert.equal(Object.keys(listeners).length, 0)
 })
 

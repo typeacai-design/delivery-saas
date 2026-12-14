@@ -5,7 +5,8 @@ import MerchantOrderKanban from '@/components/merchant-order-kanban'
 import { brasiliaDay } from '@/lib/brasilia'
 import type { PedidoCozinha } from '@/lib/equipe-pedidos'
 import { useEquipe } from './equipe-shell'
-import { useAtualizacao, useSom } from './use-equipe'
+import { useOrderAlarm } from '@/lib/use-order-alarm'
+import { useAtualizacao } from './use-equipe'
 
 const TIPO: Record<PedidoCozinha['tipo'], string> = { delivery: 'Delivery', retirada: 'Retirada', mesa: 'Mesa' }
 const PROXIMA: Record<string, string | undefined> = { novo: 'preparando', preparando: 'pronto' }
@@ -41,17 +42,19 @@ export function CozinhaFluxo() {
   const [ocupado, setOcupado] = useState<string | null>(null)
   const [agora, setAgora] = useState(() => Date.now())
   const conhecidos = useRef<Set<string> | null>(null)
-  const tocar = useSom()
+  const {ready,activate,once} = useOrderAlarm(!!pedidos?.some(p => p.status === 'novo'))
+  const requestId = useRef(0)
 
   const carregar = useCallback(async () => {
+    const id = ++requestId.current
     const r = await fetch('/api/equipe-app/cozinha?aba=fluxo', { cache: 'no-store' }).catch(() => null)
     if (!r?.ok) { setErro('Não foi possível atualizar os pedidos. Tentando de novo…'); return }
     const lista: PedidoCozinha[] = (await r.json()).pedidos || []
-    // Som para pedido que chegou depois que a tela abriu.
-    if (conhecidos.current && lista.some(p => !conhecidos.current!.has(p.id) && p.status !== 'pronto')) tocar()
+    if (requestId.current !== id) return
+    if (conhecidos.current && lista.some(p => !conhecidos.current!.has(p.id) && p.status === 'preparando')) once.current()
     conhecidos.current = new Set(lista.map(p => p.id))
     setPedidos(lista); setErro('')
-  }, [tocar])
+  }, [once])
   useEffect(() => { const t = window.setTimeout(() => { void carregar() }, 0); return () => window.clearTimeout(t) }, [carregar])
   useEffect(() => { const t = window.setInterval(() => setAgora(Date.now()), 30000); return () => window.clearInterval(t) }, [])
   useAtualizacao(tenantId, carregar)
@@ -66,6 +69,7 @@ export function CozinhaFluxo() {
 
   if (!pedidos) return <p className="wd-equipe-vazio">Carregando pedidos…</p>
   return <>
+    {!ready && <button type="button" onClick={() => activate.current()}>Ativar som dos pedidos</button>}
     {erro && <p className="wd-equipe-erro" role="alert">{erro}</p>}
     <MerchantOrderKanban
       columns={[{ id: 'novo', label: 'Novo' }, { id: 'preparando', label: 'Preparando' }, { id: 'pronto', label: 'Pronto' }]}

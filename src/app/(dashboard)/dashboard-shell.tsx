@@ -121,7 +121,7 @@ export default function DashboardShell({
 
   return (
     <ToastProvider>
-    <GlobalSomPedidos>
+    <GlobalSomPedidos key={tenant?.id} tenantId={tenant?.id}>
     <div className="app-shell wd-merchant">
       <div className="app-shell-inner">
         <div className="app-grid">

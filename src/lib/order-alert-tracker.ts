@@ -1,23 +1,27 @@
 export type AlertOrder = { id: string; status: string; deleted_at?: string | null; data_criacao?: string }
 
-// The first successful fetch is a silent baseline, never a new-order notification.
 export class OrderAlertTracker {
-  constructor(readonly startedAt = Date.now()) {}
-  readonly seen = new Set<string>()
   readonly pending = new Set<string>()
-  initialized = false
-  snapshot(orders: AlertOrder[]) {
-    // The API is paginated. Absence from a snapshot must never silence a pending order.
-    for (const order of orders) {
-      if (this.initialized) this.receive(order, !order.data_criacao || new Date(order.data_criacao).getTime() >= this.startedAt)
-      else this.seen.add(order.id)
-    }
-    this.initialized = true
+  revision = 0
+
+  receive(order: AlertOrder) {
+    if (!order.id || !order.status) return
+    if (!order.deleted_at && order.status === 'novo') this.pending.add(order.id)
+    else this.pending.delete(order.id)
+    this.revision++
   }
-  receive(order: AlertOrder, isArrival = true) {
-    if (order.deleted_at || order.status !== 'novo') this.pending.delete(order.id)
-    else if (isArrival && !this.seen.has(order.id)) this.pending.add(order.id)
-    this.seen.add(order.id)
+
+  remove(id: string) {
+    this.pending.delete(id)
+    this.revision++
   }
-  remove(id: string) { this.pending.delete(id); this.seen.add(id) }
+
+  // Only a complete, successful read can replace the set. A live event wins over an older read.
+  snapshot(orders: AlertOrder[], revision = this.revision) {
+    if (revision !== this.revision) return false
+    this.pending.clear()
+    for (const order of orders) this.receive(order)
+    this.revision++
+    return true
+  }
 }
