@@ -67,7 +67,7 @@ export default async function DashboardLayoutServer({
   // Validação do tenant ativo.
   const { data: tenant } = await supabase
     .from('tenants')
-    .select('id, nome, status')
+    .select('id, nome, status, logo_url')
     .eq('id', member.tenant_id)
     .maybeSingle()
 
@@ -77,7 +77,7 @@ export default async function DashboardLayoutServer({
 
   return (
     <DashboardShell
-      tenantFromServer={{ id: tenant.id, nome: tenant.nome, status: tenant.status }}
+      tenantFromServer={tenant}
       roleFromServer={role}
     >
       {children}

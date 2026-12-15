@@ -15,7 +15,7 @@ export async function GET(request: NextRequest) {
     // Pega tenant
     const { data: tenant } = await supabase
       .from('tenants')
-      .select('id, nome, status')
+      .select('id, nome, status, logo_url')
       .eq('id', tenantId!)
       .maybeSingle()
 

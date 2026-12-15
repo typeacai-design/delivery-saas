@@ -3,6 +3,7 @@
 import { disableMerchantPush } from '@/components/merchant-push'
 import NotificationBell from '@/components/notification-bell'
 import BuscaPainel from '@/components/busca-painel'
+import StoreAvatar from '@/components/store-avatar'
 import { useEffect, useState } from 'react'
 import { usePathname, useRouter } from 'next/navigation'
 import Link from 'next/link'
@@ -34,13 +35,14 @@ export default function DashboardShell({
   roleFromServer,
 }: {
   children: React.ReactNode
-  tenantFromServer?: { id: string; nome: string; status: string } | null
+  tenantFromServer?: { id: string; nome: string; status: string; logo_url: string | null } | null
   roleFromServer?: string
 }) {
   const router = useRouter()
   const pathname = usePathname()
   const [authChecked, setAuthChecked] = useState(Boolean(tenantFromServer && roleFromServer))
-  const [tenant, setTenant] = useState<any>(tenantFromServer || null)
+  const [sessionTenant, setSessionTenant] = useState<any>(null)
+  const tenant = tenantFromServer ?? sessionTenant
   const [role, setRole] = useState(roleFromServer || 'owner')
   const [confirmSairOpen, setConfirmSairOpen] = useState(false)
   const sair = async () => {
@@ -73,7 +75,7 @@ export default function DashboardShell({
       if (!t) { router.replace('/login'); return }
       if (session.role) setRole(session.role)
       if (t.status === 'pending_approval') { router.replace('/aguardando-aprovacao'); return }
-      setTenant(t)
+      setSessionTenant(t)
       setAuthChecked(true)
     }
     void checkAuth()
@@ -131,14 +133,14 @@ export default function DashboardShell({
           <aside className="app-sidebar">
             <div className="glass px-4 py-4 flex items-center gap-3">
               <Link href="/configuracoes?tab=perfil" aria-label="Abrir meu perfil"
-                className="size-10 rounded-2xl flex items-center justify-center text-white font-bold text-[13px] overflow-hidden"
+                className="size-10 shrink-0 rounded-2xl flex items-center justify-center text-white font-bold text-[13px] overflow-hidden"
                 style={{
                   background: 'var(--grad-violet)',
                   border: '1px solid rgba(255,255,255,.4)',
                   boxShadow: '0 8px 22px -10px rgba(139,92,246,.55)'
                 }}
               >
-                {tenant?.logo_url ? <img src={tenant.logo_url} alt={`Logo de ${tenant.nome}`} className="w-full h-full object-contain bg-white" /> : initials}
+                <StoreAvatar key={tenant?.logo_url} url={tenant?.logo_url} size={40}>{initials}</StoreAvatar>
               </Link>
               <div className="leading-tight min-w-0">
                 <div className="text-[10px] uppercase tracking-[0.18em]" style={{ color: 'var(--ink-faint)' }}>
@@ -162,10 +164,10 @@ export default function DashboardShell({
             <header className="wd-shell-toolbar max-md:flex! glass px-3 sm:px-5 py-2.5 sm:py-3 flex items-center gap-2 sm:gap-4 sticky top-0 z-30 mb-2 sm:mb-3">
               <div className="lg:hidden flex items-center gap-2 shrink-0">
                 <div
-                  className="size-7 sm:size-8 rounded-xl flex items-center justify-center text-white font-bold text-[11px]"
+                  className="size-7 sm:size-8 rounded-xl flex items-center justify-center text-white font-bold text-[11px] overflow-hidden"
                   style={{ background: 'var(--grad-violet)' }}
                 >
-                  {initials}
+                  <StoreAvatar key={tenant?.logo_url} url={tenant?.logo_url} size={32}>{initials}</StoreAvatar>
                 </div>
                 <span className="hidden font-display text-sm sm:block sm:text-base whitespace-nowrap" style={{ color: 'var(--ink)' }}>
                   We Delivery

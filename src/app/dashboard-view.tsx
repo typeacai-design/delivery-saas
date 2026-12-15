@@ -1,5 +1,7 @@
 'use client'
 
+import StoreAvatar from '@/components/store-avatar'
+
 import BuscaPainel from '@/components/busca-painel'
 import NotificationBell from '@/components/notification-bell'
 
@@ -396,7 +398,7 @@ export default function VisaoGeralPage() {
     <div>
       <section className="wd-mobile-home">
         <header className="wd-top">
-          <div className="wd-brand"><span className="wd-logo">{logoLoja ? <img src={logoLoja} alt={`Logo de ${nomeLoja}`} /> : <Store size={22} aria-hidden="true" />}</span><div><strong>{nomeLoja}</strong><small>We Delivery · Painel da loja</small></div></div>
+          <div className="wd-brand"><span className="wd-logo overflow-hidden"><StoreAvatar key={logoLoja} url={logoLoja} size={42}><Store size={22} aria-hidden="true" /></StoreAvatar></span><div><strong>{nomeLoja}</strong><small>We Delivery · Painel da loja</small></div></div>
           <div className="relative z-20 mt-3 flex items-center gap-2">
             <BuscaPainel />
             <div className="ml-auto flex shrink-0 items-center gap-2">

@@ -5,7 +5,7 @@ import NumericInput from '@/components/numeric-input'
 import MesaQrModal, { imprimirQrMesas, type MesaQr } from '@/components/mesa-qr-code'
 import { formatBrasilia } from '@/lib/brasilia'
 import { useState, useEffect } from 'react'
-import { useSearchParams } from 'next/navigation'
+import { useRouter, useSearchParams } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { activeTenantId } from '@/lib/active-tenant-client'
 import {
@@ -29,6 +29,7 @@ const DIAS_SEMANA = [
 
 export default function ConfiguracoesPage() {
   const { error: toastError, success: toastSuccess } = useToast()
+  const router = useRouter()
   const [tab, setTab] = useState<Tab>('horarios')
   const abaBusca = useSearchParams().get('tab')
   useEffect(() => {
@@ -131,7 +132,10 @@ export default function ConfiguracoesPage() {
       {tab === 'horarios' && <HorariosTab tenant={tenant} loadTenantFromParent={loadTenant} />}
       {tab === 'entregas' && <EntregasTab />}
       {tab === 'mesas' && <MesasTab tenant={tenant} />}
-      {tab === 'perfil' && <PerfilEditavel tenant={tenant} onSaved={loadTenant} onReload={loadTenant} />}
+      {tab === 'perfil' && <PerfilEditavel tenant={tenant} onSaved={async () => {
+        await loadTenant()
+        router.refresh()
+      }} onReload={loadTenant} />}
     </div>
   )
 }
