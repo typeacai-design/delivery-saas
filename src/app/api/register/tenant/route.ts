@@ -133,7 +133,8 @@ export async function POST(request: Request) {
     if (tenant.status === 'pending_approval') {
       after(async () => {
         try {
-          await avisarCadastroPendente(tenant)
+          const {data:cfg}=await admin.from('wd_mail_config').select('launched').single()
+          if(!cfg?.launched) await avisarCadastroPendente(tenant)
         } catch {
           console.error('Falha ao notificar o administrador sobre cadastro pendente', tenant.id)
         }

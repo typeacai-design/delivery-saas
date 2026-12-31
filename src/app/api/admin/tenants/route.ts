@@ -158,7 +158,7 @@ export async function PUT(request: Request) {
     // Se a senha veio pra atualizar, atualizar via admin API
     if (updates.password) {
       const { error: pwError } = await supabase.auth.admin.updateUserById(id, {
-        password: updates.password,
+        password: updates.password, app_metadata:{wd_reset:crypto.randomUUID()},
       })
       if (pwError) throw pwError
       delete updates.password

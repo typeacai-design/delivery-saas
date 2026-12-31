@@ -44,6 +44,11 @@ export async function POST(request: Request) {
       p_aprovado_em: integral ? aprovacao.toISOString() : null,
     })
     if (error) throw error
+    if(pagamento.status==='rejected'){
+      const db=billingClient()
+      const {data:f}=await db.from('faturas_assinatura').select('tenant_id').eq('id',referencia).eq('valor_centavos',valorCentavos).is('pago_em',null).maybeSingle()
+      if(f){const {error:e}=await db.rpc('wd_enqueue',{k:'failed',t:f.tenant_id,dedup:id,f:referencia,info:(valorCentavos/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})});if(e)throw e}
+    }
     return new Response(null, { status: 200 })
   } catch {
     console.error('assinatura_webhook_falhou', id)

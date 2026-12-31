@@ -3,9 +3,9 @@ import { NextResponse } from 'next/server'
 import { authenticatedTenant } from '@/lib/tenant-auth'
 import { createClient as createAdminClient } from '@supabase/supabase-js'
 import { createHash, randomBytes } from 'node:crypto'
-import { enviarEmail } from '@/lib/email/resend'
+import { immediate } from '@/lib/wd-send'
 
-const escapeHtml=(value:string)=>value.replace(/[&<>'"]/g,c=>({ '&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;' }[c]!))
+
 
 const adminClient=()=>createAdminClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, { auth: { persistSession: false, autoRefreshToken: false } })
 
@@ -53,16 +53,12 @@ export async function POST(request: Request) {
     const tokenHash = createHash('sha256').update(rawToken).digest('hex')
     const { data: pending, error: pendingError } = await authAdmin.from('convites_loja').insert({ tenant_id: usuarioLoja.tenant_id, email: String(email).toLowerCase(), nome, role, token_hash: tokenHash, expires_at: new Date(Date.now()+48*60*60*1000).toISOString() }).select('id').single()
     if (pendingError) throw pendingError
-    const redirectTo = `${new URL(request.url).origin}/equipe/aceitar?token=${encodeURIComponent(rawToken)}`
-    const { data: newUser, error: createError } = await authAdmin.auth.admin.inviteUserByEmail(email, { redirectTo, data: { nome } })
-    if (createError || !newUser.user) {
-      // Um email já cadastrado não pode receber inviteUserByEmail. Nesse caso o
-      // link opaco é enviado pelo provedor transacional; o aceite ainda exige
-      // sessão autenticada com exatamente o email persistido no convite.
-      const safeName=escapeHtml(String(nome).slice(0,160)),safeUrl=escapeHtml(redirectTo)
-      const sent=await enviarEmail({to:String(email).toLowerCase(),subject:'Convite para a equipe WeDelivery',html:`<div style="font-family:sans-serif;max-width:560px;margin:auto"><h1>Convite para a equipe</h1><p>Olá, ${safeName}. Você recebeu um convite de acesso.</p><p>Entre na sua conta WeDelivery com este mesmo email e depois abra o botão abaixo.</p><p><a href="${safeUrl}" style="display:inline-block;padding:12px 18px;background:#16a34a;color:white;text-decoration:none;border-radius:10px">Aceitar convite</a></p><p>Este link expira em 48 horas.</p></div>`})
-      if(!sent.success){await authAdmin.from('convites_loja').delete().eq('id',pending.id);return NextResponse.json({error:'Não foi possível enviar o convite seguro.'},{status:503})}
-    }
+    const redirectTo = 'https://wedelivery.site/equipe/aceitar?token='+encodeURIComponent(rawToken)
+    const {data:link,error:inviteError}=await authAdmin.auth.admin.generateLink({type:'invite',email,options:{data:{nome},redirectTo}})
+    const hash=link?.properties?.hashed_token
+    const url=hash?redirectTo+'&invite='+encodeURIComponent(hash):redirectTo
+    const sent=await immediate('invite',String(email).toLowerCase(),inviteError?'Entre com seu e-mail e abra o convite em até 48 horas.':'Confirme seu acesso pelo botão abaixo.',url)
+    if(!sent.success){await authAdmin.from('convites_loja').delete().eq('id',pending.id);return NextResponse.json({error:'Não foi possível enviar o convite seguro.'},{status:503})}
     return NextResponse.json({ pending: true })
 
     /* vínculo criado apenas no aceite autenticado

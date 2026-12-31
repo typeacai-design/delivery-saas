@@ -1,6 +1,6 @@
 import { createClient } from '@supabase/supabase-js'
 import { rateLimited } from '@/lib/customer-identity'
-import { enviarEmail } from '@/lib/email/resend'
+import { immediate } from '@/lib/wd-send'
 import { trialLeadGoals } from '@/lib/trial-leads'
 
 const unavailable = 'O envio está indisponível no momento. Tente novamente mais tarde.'
@@ -51,13 +51,7 @@ export async function POST(request: Request) {
       `WhatsApp: ${phone}`,
       `Objetivo: ${goal}`,
     ].join('\n')
-    const escaped = text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
-    const result = await enviarEmail({
-      to,
-      subject: 'We Delivery | Nova solicitação de teste grátis',
-      text,
-      html: `<p>${escaped.replaceAll('\n', '<br>')}</p>`,
-    })
+    const result = await immediate('lead',to,text)
 
     if (!result.success) return Response.json({ error: unavailable }, { status: 502 })
     return Response.json({ success: true })

@@ -98,7 +98,7 @@ export default function ConfiguracoesPage() {
           <h1 className="text-3xl md:text-4xl font-semibold tracking-tight" style={{ color: 'var(--ink)' }}>
             Configurações
           </h1>
-          <p className="wd-redundant hint mt-2">Horários, entregas e perfil</p>
+          <a href="/preferencias-emails" className="block text-green-700 underline mt-2">Preferências de e-mail</a>
         </div>
       </div>
 

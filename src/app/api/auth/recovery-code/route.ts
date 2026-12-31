@@ -1,7 +1,7 @@
 import { createClient } from '@supabase/supabase-js'
 import { after } from 'next/server'
 import { rateLimited, rateLimitedByKey } from '@/lib/customer-identity'
-import { enviarEmail } from '@/lib/email/resend'
+import { immediate } from '@/lib/wd-send'
 
 export async function POST(request: Request) {
   if (request.headers.get('content-type')?.split(';')[0].trim() !== 'application/json') {
@@ -50,12 +50,7 @@ export async function POST(request: Request) {
       }
       if (!memberships?.length) return
 
-      await enviarEmail({
-        to: email,
-        subject: 'We Delivery | Código de recuperação de senha',
-        text: `Seu código para recuperar a senha do We Delivery é ${token}. Digite-o na tela de recuperação. Se você não solicitou a troca, ignore este e-mail.`,
-        html: `<p>Seu código para recuperar a senha do We Delivery:</p><p><strong>${token}</strong></p><p>Digite-o na tela de recuperação. Se você não solicitou a troca, ignore este e-mail.</p>`,
-      })
+      await immediate('otp',email,token)
     } catch {
       console.error('password_recovery_request_failed')
     }

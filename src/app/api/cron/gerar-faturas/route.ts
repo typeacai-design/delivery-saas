@@ -18,7 +18,10 @@ export async function GET(request: Request) {
 
   const inicio = Date.now()
   const admin = billingClient()
-  const notificacoes = () => avisarFaturasPublicadas(admin, inicio + 47_000)
+  const notificacoes = async () => {
+    const {data}=await admin.from('wd_mail_config').select('launched').single()
+    return data?.launched?{falhas:0,enfileiradas:true}:avisarFaturasPublicadas(admin, inicio + 47_000)
+  }
   const erroConsulta = async (error: string) => Response.json({ error, emails: await notificacoes() }, { status: 500 })
   const primeiroMes = process.env.ASSINATURAS_PRIMEIRA_COMPETENCIA
   const hoje = dataBrasilia()

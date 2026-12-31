@@ -1,3 +1,4 @@
+import {remember} from '@/lib/wd-send'
 import { NextRequest, NextResponse } from 'next/server'
 import { createServerClient } from '@supabase/ssr'
 import { createClient as createSupabaseClient } from '@supabase/supabase-js'
@@ -58,6 +59,7 @@ export async function POST(request: NextRequest) {
       path: '/',
       maxAge: 60 * 60 * 24 * 365,
     })
+    await remember(request,response,data.user.id,data.user.email)
     return response
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : 'Erro de conexao'

@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { Clock, ChefHat, ArrowRight } from 'lucide-react'
 
 export default function AguardandoAprovacaoPage() {
+  const [decision,decide]=useState('')
   const [nome, setNome] = useState('')
   const [checking, setChecking] = useState(false)
   const [signingOut, setSigningOut] = useState(false)
@@ -17,6 +18,7 @@ export default function AguardandoAprovacaoPage() {
       if (!active) return
       if (!response.ok || !session?.authenticated || !session.tenant) { window.location.href = '/login'; return }
       setNome(session.tenant.nome || '')
+      fetch('/api/wd-review').then(r=>r.json()).then(v=>decide(v.decision||'')).catch(()=>{})
       if (session.tenant.status === 'active') window.location.href = '/dashboard'
       if (session.tenant.status === 'suspended') window.location.href = '/login'
     }
@@ -70,12 +72,12 @@ export default function AguardandoAprovacaoPage() {
                   <Clock className="w-8 h-8" style={{ color: '#B45309' }} strokeWidth={2} />
                 </div>
 
-                <div className="eyebrow mb-2">Aguardando aprovação</div>
+                <div className="eyebrow mb-2">{decision==='rejected'?'Cadastro não aprovado':decision==='correct'?'Ajuste necessário':'Aguardando aprovação'}</div>
                 <h1 className="text-2xl font-semibold mb-2" style={{ color: 'var(--ink)' }}>
                   {nome ? `${nome},` : ''} quase lá!
                 </h1>
                 <p className="hint mb-7 max-w-sm">
-                  Seu cadastro foi realizado com sucesso e está aguardando a aprovação do administrador. Assim que for aprovado, você terá acesso completo ao painel.
+                  {decision?'Confira o motivo no seu e-mail ou fale com a administração do WeDelivery.':'Seu cadastro foi realizado com sucesso e está aguardando a aprovação do administrador. Assim que for aprovado, você terá acesso completo ao painel.'}
                 </p>
 
                 <div

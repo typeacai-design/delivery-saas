@@ -1,3 +1,4 @@
+import {remember} from '@/lib/wd-send'
 import { type NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { googleDestination, normalizeReferral } from '@/lib/google-auth'
@@ -41,6 +42,7 @@ export async function GET(request: NextRequest) {
       maxAge: member?.ativo ? 60 * 60 * 24 * 365 : 0,
     })
     response.cookies.set('wd_employee_role', '', { httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'lax', path: '/', maxAge: 0 })
+    if(member?.ativo) await remember(request,response,user.id,user.email)
     return response
   } catch {
     return redirect('/login?oauth_error=failed')
