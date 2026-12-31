@@ -1,3 +1,4 @@
+import AvisoEntregas from '@/components/aviso-entregas'
 import { redirect } from 'next/navigation'
 import { cookies } from 'next/headers'
 import { createClient } from '@/lib/supabase/server'
@@ -76,11 +77,14 @@ export default async function DashboardLayoutServer({
   if (tenant.status !== 'active') redirect('/login?error=inactive')
 
   return (
+    <>
+    <AvisoEntregas key={user.id} usuario={user.id} />
     <DashboardShell
       tenantFromServer={tenant}
       roleFromServer={role}
     >
       {children}
     </DashboardShell>
+    </>
   )
 }
