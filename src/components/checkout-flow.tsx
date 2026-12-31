@@ -631,6 +631,7 @@ export function CheckoutDrawer({
 
           {step === 'pagamento' && (
             <PagamentoView
+              avisoVirtual={entregaConfig?.avisoPagamento}
               formasPagamento={formasPagamento}
               formasSelecionadas={formasPagamentoSelecionadas}
               setFormasSelecionadas={setFormasPagamentoSelecionadas}
@@ -926,8 +927,9 @@ export function EntregaView({ somenteEndereco=false, cliente, setCliente, bairro
   const [busy,setBusy]=useState(false)
   const [sugestoes,setSugestoes]=useState<any[]>([])
   const [movendo,setMovendo]=useState(false)
+  const areas:string[]=Array.isArray(entregaConfig?.km?.areas)?entregaConfig.km.areas:[]
   const km=entregaConfig?.metodo==='km'
-  const completo=Boolean(cliente.endereco?.trim()&&cliente.numero?.trim()&&cliente.bairro?.trim()&&(km||bairroSelecionado))
+  const completo=Boolean(cliente.endereco?.trim()&&cliente.numero?.trim()&&cliente.bairro?.trim()&&(km?(!areas.length||areas.includes(cliente.bairro)):bairroSelecionado))
   const alterar=(patch:any)=>{
     setRouteError('')
     setSugestoes([])
@@ -938,7 +940,7 @@ export function EntregaView({ somenteEndereco=false, cliente, setCliente, bairro
     setBusy(true);setRouteError('')
     try{
       const res=await fetch('/api/mapbox/public',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
-        tenant_slug:tenantSlug,action,...(action==='search'?{query:[cliente.endereco,cliente.numero,cliente.bairro].join(', ')}:{latitude:cliente.latitude,longitude:cliente.longitude})
+        tenant_slug:tenantSlug,action,...(action==='search'?{bairro:cliente.bairro,query:[cliente.endereco,cliente.numero,areas.length?cliente.bairro.split(' • ')[0]:cliente.bairro].join(', ')}:{latitude:cliente.latitude,longitude:cliente.longitude})
       })})
       const b=await res.json()
       if(action==='search'){
@@ -1011,7 +1013,7 @@ export function EntregaView({ somenteEndereco=false, cliente, setCliente, bairro
         </div>
       </div>
 
-      {km&&<label className="block text-sm font-medium">Bairro *<input required className="w-full border p-3 rounded-xl mt-1" value={cliente.bairro} onChange={e=>alterar({bairro:e.target.value})} placeholder="Nome do bairro"/></label>}
+      {km&&<label className="block text-sm font-medium">Bairro *{areas.length?<select required className="w-full border p-3 rounded-xl mt-1" value={cliente.bairro||''} onChange={e=>alterar({bairro:e.target.value})}><option value="">Selecione o bairro e a cidade</option>{areas.map(a=><option key={a} value={a}>{a}</option>)}</select>:<input required className="w-full border p-3 rounded-xl mt-1" value={cliente.bairro} onChange={e=>alterar({bairro:e.target.value})} placeholder="Nome do bairro"/>}</label>}
 
       {entregaConfig?.metodo !== 'km' && <div>
         <label className="block text-sm font-medium mb-1.5">Bairro *</label>
@@ -1096,7 +1098,7 @@ export function EntregaView({ somenteEndereco=false, cliente, setCliente, bairro
   )
 }
 
-function PagamentoView({
+function PagamentoView({ avisoVirtual,
   formasPagamento, formasSelecionadas, setFormasSelecionadas,
   trocoPara, setTrocoPara, precisaTroco, setPrecisaTroco, total,
   cupomCodigo, setCupomCodigo, cupomAplicado, setCupomAplicado, cupomErro, setCupomErro, cupomLoading, onAplicarCupom,
@@ -1117,6 +1119,7 @@ function PagamentoView({
 
   return (
     <div className="p-4 space-y-4">
+      {avisoVirtual&&<p className="rounded-xl bg-purple-50 p-4 text-center text-sm font-semibold text-purple-950">{avisoVirtual}</p>}
       <p className="text-sm text-gray-600 mb-2">💳 Forma de pagamento</p>
       <p className="text-xs text-gray-500 -mt-2">Selecione apenas uma forma de pagamento</p>
 

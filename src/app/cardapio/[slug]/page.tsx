@@ -1,3 +1,4 @@
+import { turno } from '@/lib/turno-noturno'
 import { brasiliaWall } from '@/lib/brasilia'
 import { CARDAPIO_BLOQUEADO } from '@/lib/assinaturas'
 import { assinaturaVencida } from '@/lib/assinaturas-server'
@@ -144,6 +145,8 @@ export default async function CardapioPublicoPage({
     horariosDia = config.horarios_dias[chaveDia]
   }
 
+  const periodo=config.turno_noturno?turno(config,agora):null
+  if(periodo?.faixa)horariosDia=periodo.faixa
   const parseTime = (s: any) => {
     if (!s) return null
     const parts = String(s).split(':').map(Number)
@@ -164,7 +167,7 @@ export default async function CardapioPublicoPage({
   const overrideLojaAberta = config.loja_aberta
   const lojaAberta = overrideLojaAberta !== undefined
     ? overrideLojaAberta
-    : dentroHorario
+    : (periodo?.aberto ?? dentroHorario)
   const totalAvaliacoes = avaliacoesAprovadas?.length || 0
   const avaliacaoMedia = totalAvaliacoes ? Math.round((avaliacoesAprovadas || []).reduce((s: number, item: any) => s + Number(item.nota), 0) / totalAvaliacoes * 10) / 10 : 0
   // horarioDoDia: do dia atual do horarios_dias, ou fallback para o campo legado config.horario
@@ -217,7 +220,7 @@ export default async function CardapioPublicoPage({
       banners: (Array.isArray(config.cardapio_banners) ? config.cardapio_banners.map((banner: any) => banner?.url).filter(Boolean) : []).length
         ? config.cardapio_banners.map((banner: any) => banner?.url).filter(Boolean)
         : (tenant.banner_url ? [tenant.banner_url] : []),
-      endereco: tenant.endereco || config.endereco || '',
+      endereco: config.endereco_retirada || tenant.endereco || config.endereco || '',
     },
     categorias: categorias || [],
     produtos: produtos || [],
@@ -227,7 +230,7 @@ export default async function CardapioPublicoPage({
     produtoComplementos: produtoComplementos || [],
     enderecos: enderecos || [],
     formasPagamento,
-    entregaConfig: { metodo: config.entrega_metodo || 'bairro', km: config.entrega_km || {}, origem: { latitude: tenant.latitude, longitude: tenant.longitude, endereco: tenant.endereco || '' } },
+    entregaConfig: { metodo: config.entrega_metodo || 'bairro', km: config.entrega_km || {}, avisoPagamento:config.aviso_pagamento_virtual||"", origem: { latitude: tenant.latitude, longitude: tenant.longitude, endereco: tenant.endereco || '' } },
     horario: horarioDoDia,
     horariosSemana: Array.isArray(config.horarios_dias)
       ? config.horarios_dias.map((h: any) => ({ dia: DIAS_CHAVES[h.dia ?? h.dia_semana] || 'Hoje', abre: h.abre, fecha: h.fecha, ativo: h.ativo !== false }))

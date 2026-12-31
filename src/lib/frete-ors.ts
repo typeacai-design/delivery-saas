@@ -46,6 +46,10 @@ export async function rota(a:any,b:any) {
 export function preco(cfg:any,km:number) {
   const max=Number(cfg?.max_km), minimo=Number(cfg?.minimo), valor=Number(cfg?.valor_km)
   if(![max,minimo,valor,km].every(v=>Number.isFinite(v)&&v>=0)||max<=0||km>max)return null
+  if(Array.isArray(cfg.faixas)){
+    const faixa=cfg.faixas.find((item:{ate:number})=>Number.isFinite(item.ate)&&km<=item.ate)
+    return faixa&&Number.isFinite(faixa.taxa)&&faixa.taxa>=0?Number(faixa.taxa):null
+  }
   const raw=Math.max(minimo,km*valor)
   return cfg.arredondamento==='ceil'?Math.ceil(raw):cfg.arredondamento==='round'?Math.max(minimo,Math.round(raw)):Math.round(raw*100)/100
 }

@@ -18,11 +18,13 @@ export async function POST(request:Request){
       const rua=String(body.query||'').trim().slice(0,150)
       if(rua.length<3)return out({suggestions:[]})
       const norm=(s:string)=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim()
-      const cidade=norm(t.cidade)
-      const lista=await buscar([rua,t.cidade,t.estado].filter(Boolean).join(', '))
+      const areas=t.config?.entrega_km?.areas
+      const city=Array.isArray(areas)&&areas.includes(body.bairro)?String(body.bairro).split(' • ')[1]||t.cidade:t.cidade
+      const cidade=norm(city)
+      const lista=await buscar([rua,city,t.estado].filter(Boolean).join(', '))
       const locais=lista.filter((item:any)=>!cidade||norm(item.label).includes(cidade))
       if(locais.length||!cidade)return out({suggestions:locais})
-      const centros=await buscar([t.cidade,t.estado].filter(Boolean).join(', '))
+      const centros=await buscar([city,t.estado].filter(Boolean).join(', '))
       return out({suggestions:centros.filter((item:any)=>norm(item.label).includes(cidade)).slice(0,1).map((item:any)=>({...item,label:'Ver região de '+item.label+' e ajustar o pino'}))})
     }
     if(t.config?.entrega_metodo!=='km'||!ponto(t)||!ponto(body))return out({error:'Confira a localização e a modalidade de entrega.'},409)

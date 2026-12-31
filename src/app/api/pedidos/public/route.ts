@@ -1,3 +1,4 @@
+import { turno } from '@/lib/turno-noturno'
 import { ponto, validar } from '@/lib/frete-ors'
 import { CARDAPIO_BLOQUEADO } from '@/lib/assinaturas'
 import { formatarNomeProprio } from '@/lib/nome-proprio'
@@ -153,7 +154,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Loja está fechada no momento' }, { status: 403 })
     }
     if (cfg.loja_aberta !== true) {
-      const horario = checkHorarioAberto(cfg.horarios_dias)
+      const horario = cfg.turno_noturno?turno(cfg):checkHorarioAberto(cfg.horarios_dias)
       if (!horario.aberto) {
         return NextResponse.json({ error: `Loja fechada — ${horario.motivo}` }, { status: 403 })
       }
@@ -238,6 +239,8 @@ export async function POST(request: Request) {
       if (![endereco_entrega,numero_entrega,bairro_entrega].every(v=>typeof v==='string'&&v.trim()) || !destino || body.ponto_confirmado !== true)
         return NextResponse.json({error:'Preencha rua, número e bairro e confirme o ponto de entrega no mapa.'},{status:400})
       if (cfg.entrega_metodo === 'km') {
+        const areas=cfg.entrega_km?.areas
+        if(Array.isArray(areas)&&!areas.includes(bairro_entrega))return NextResponse.json({error:'Selecione um bairro atendido pela loja.'},{status:400})
         const valor=validar(tenant,destino,body.cotacao)
         if(valor===null || Number(taxa_entrega)!==valor)return NextResponse.json({error:'Confirme novamente o ponto de entrega para atualizar o frete.'},{status:409})
         distancia=body.cotacao.km
