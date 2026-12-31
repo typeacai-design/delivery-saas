@@ -132,6 +132,7 @@ interface CheckoutDrawerProps {
   tenantEndereco?: string
   enderecos: EnderecoEntrega[]
   formasPagamento: FormaPagamento[]
+  enderecoAtual?: Partial<ClienteLocal>
   entregaConfig?: any
   valorMinimoPedido?: number
   onPedidoCriado?: (pedido: any) => void
@@ -156,7 +157,7 @@ export function CheckoutDrawer({
   tenantEndereco = '',
   enderecos,
   formasPagamento,
-  entregaConfig,
+  entregaConfig, enderecoAtual,
   valorMinimoPedido = 0,
   onPedidoCriado,
   onClienteCadastrado,
@@ -214,6 +215,11 @@ export function CheckoutDrawer({
   // Observação geral do pedido
   const [observacaoPedido, setObservacaoPedido] = useState('')
 
+  useEffect(()=>{
+    if(!enderecoAtual)return
+    setCliente(c=>({...c,...enderecoAtual}))
+    setBairroSelecionado(enderecos.find(e=>e.bairro===enderecoAtual.bairro)||null)
+  },[enderecoAtual, enderecos])
   // Carregar carrinho do localStorage
   const [carrinhoLocal, setCarrinhoLocal] = useState<CartItem[]>(itens)
 
@@ -233,7 +239,7 @@ export function CheckoutDrawer({
           if (saved?.tenantSlug === tenantSlug && typeof saved.whatsapp === 'string'
             && typeof saved.nome === 'string' && saved.nome.trim()
             && saved.accessToken && digitosTelefone(saved.whatsapp) === telefone) {
-            setCliente({ ...perfilVazio, ...saved, whatsapp, confirmado:false, cotacao:undefined, taxa_km:undefined })
+            setCliente({ ...perfilVazio, ...saved, whatsapp, confirmado:false, cotacao:undefined, taxa_km:undefined, ...enderecoAtual })
             return
           }
         } catch { /* dados locais inválidos são ignorados */ }
@@ -907,7 +913,7 @@ function AniversarioView({ cliente, setCliente, onContinuar }: any) {
   )
 }
 
-function EntregaView({ cliente, setCliente, bairroSelecionado, setBairroSelecionado, enderecos, taxaEntrega, tenantEndereco, entregaConfig, tenantSlug, onContinuar }: any) {
+export function EntregaView({ somenteEndereco=false, cliente, setCliente, bairroSelecionado, setBairroSelecionado, enderecos, taxaEntrega, tenantEndereco, entregaConfig, tenantSlug, onContinuar }: any) {
   const [mostrarBairros, setMostrarBairros] = useState(false)
   const [buscaBairro, setBuscaBairro] = useState('')
   const bairrosFiltrados = useMemo(
@@ -952,10 +958,10 @@ function EntregaView({ cliente, setCliente, bairroSelecionado, setBairroSelecion
 
   return (
     <div className="p-4 space-y-4">
-      <div className="grid grid-cols-2 gap-2">
+      {!somenteEndereco&&<div className="grid grid-cols-2 gap-2">
         <button type="button" onClick={() => setCliente({ ...cliente, tipo_recebimento: 'delivery' })} className={`wd-option p-3 rounded-xl border-2 font-semibold ${(cliente.tipo_recebimento || 'delivery') === 'delivery' ? 'wd-option-selected' : ''}`}>Entrega</button>
         <button type="button" onClick={() => setCliente({ ...cliente, tipo_recebimento: 'retirada' })} className={`wd-option p-3 rounded-xl border-2 font-semibold ${cliente.tipo_recebimento === 'retirada' ? 'wd-option-selected' : ''}`}>Retirada</button>
-      </div>
+      </div>}
       {cliente.tipo_recebimento === 'retirada' && (
         <div className="wd-panel p-4 rounded-xl border">
           <p className="font-semibold">Endereco para retirada</p>
@@ -1068,7 +1074,7 @@ function EntregaView({ cliente, setCliente, bairroSelecionado, setBairroSelecion
         <DeliveryMap value={cliente} origin={entregaConfig?.origem} onMove={()=>{setMovendo(true);alterar({})}} onChange={p=>{setMovendo(false);alterar(p)}}/>
         {routeError&&<p role="alert" className="text-sm text-red-600">{routeError}</p>}
         {cliente.confirmado&&<p role="status" className="text-sm font-semibold text-green-700">✓ Local confirmado {km&&cliente.cotacao&&' · '+cliente.cotacao.km.toFixed(2).replace('.',',')+' km · '+formatCurrency(taxaEntrega)}</p>}
-        <button type="button" disabled={busy||movendo||cliente.latitude==null||!completo} className="w-full rounded-xl p-3 text-white font-semibold disabled:opacity-50" style={{background:'var(--cardapio-button)'}} onClick={()=>km?consultar('route'):setCliente({...cliente,confirmado:true})}>{busy?'Consultando…':cliente.confirmado?'Confirmar novamente':km?'Confirmar ponto e calcular frete':'Confirmar ponto de entrega'}</button>
+        <button type="button" disabled={busy||movendo||cliente.latitude==null||!completo} className="w-full rounded-xl p-3 text-white font-semibold disabled:opacity-50" style={{background:'var(--cardapio-button,#087944)'}} onClick={()=>km?consultar('route'):setCliente({...cliente,confirmado:true})}>{busy?'Consultando…':cliente.confirmado?'Confirmar novamente':km?'Confirmar ponto e calcular frete':'Confirmar ponto de entrega'}</button>
         <p className="text-xs text-gray-500">© openrouteservice by HeiGIT · Dados do OpenStreetMap</p>
       </section>
       {taxaEntrega > 0 && (
@@ -1079,11 +1085,12 @@ function EntregaView({ cliente, setCliente, bairroSelecionado, setBairroSelecion
 
       </div>}
       <button
+        disabled={somenteEndereco&&(!completo||!cliente.confirmado||busy||movendo)}
         onClick={onContinuar}
-        className="w-full py-4 rounded-2xl font-bold text-white text-lg"
-        style={{ background: 'var(--cardapio-button)' }}
+        className="w-full py-4 rounded-2xl font-bold text-white text-lg disabled:opacity-40"
+        style={{ background: 'var(--cardapio-button,#087944)' }}
       >
-        Continuar
+        {somenteEndereco?"Salvar endereço":"Continuar"}
       </button>
     </div>
   )

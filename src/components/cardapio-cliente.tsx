@@ -6,7 +6,7 @@ import { useState, useMemo, useEffect, useCallback, useRef } from 'react'
 import type { CSSProperties } from 'react'
 import { ShoppingCart, Search, SlidersHorizontal, MapPin, ChevronDown, Home, FileText, ShoppingBag, User, Plus, Bell, Clock, Star } from 'lucide-react'
 import { formatCurrency, ordenarComplementos } from '@/lib/utils'
-import { CheckoutDrawer, ProdutoModal, CartItem } from './checkout-flow'
+import { CheckoutDrawer, EntregaView, ProdutoModal, CartItem } from './checkout-flow'
 import { PublicReviews } from './public-reviews'
 import { CustomerOrders, CustomerProfile } from './customer-account'
 
@@ -211,6 +211,14 @@ export function CardapioCliente({ data }: { data: CardapioData }) {
     data.pedidoInicial ? 'pedidos' : 'inicio'
   )
   const [enderecoAberto, setEnderecoAberto] = useState(false)
+  const [rascunho,setRascunho]=useState<any>(null)
+  const [enderecoAtual,setEnderecoAtual]=useState<any>(null)
+  const [zona,setZona]=useState<any>(null)
+  const abrirEndereco=()=>{
+    setRascunho({...clienteLocal,tipo_recebimento:'delivery',confirmado:false,cotacao:undefined,taxa_km:undefined})
+    setZona(data.enderecos.find((e:any)=>e.bairro===clienteLocal.bairro)||null)
+    setEnderecoAberto(true)
+  }
   const [buscaBairro, setBuscaBairro] = useState('')
   const bairrosFiltrados = useMemo(
     () => data.enderecos.filter((item: any) =>
@@ -291,7 +299,11 @@ export function CardapioCliente({ data }: { data: CardapioData }) {
   }, [data.tenant.slug])
 
   function salvarEnderecoCliente() {
-    localStorage.setItem(`delivery_cliente_dados_${data.tenant.slug}`, JSON.stringify({ ...clienteLocal, tenantSlug: data.tenant.slug }))
+    const {endereco,numero,bairro,complemento,latitude,longitude,cotacao,taxa_km}=rascunho
+    const local={endereco,numero,bairro,complemento,latitude,longitude,tipo_recebimento:'delivery',confirmado:true,cotacao,taxa_km}
+    setEnderecoAtual(local)
+    setClienteLocal({...clienteLocal,...local})
+    try{localStorage.setItem(`delivery_cliente_dados_${data.tenant.slug}`,JSON.stringify({...clienteLocal,...local,confirmado:false,cotacao:undefined,taxa_km:undefined,tenantSlug:data.tenant.slug}))}catch{}
     window.dispatchEvent(new Event('delivery-cliente-updated'))
     setEnderecoAberto(false)
   }
@@ -474,7 +486,7 @@ export function CardapioCliente({ data }: { data: CardapioData }) {
           onAbrirModal={abrirModal}
           onAbrirCarrinho={() => { setCheckoutDireto(false); setCarrinhoAberto(true) }}
           enderecoCliente={clienteLocal.endereco ? `${clienteLocal.endereco}${clienteLocal.numero ? `, ${clienteLocal.numero}` : ''}` : ''}
-          onEditarEndereco={() => setEnderecoAberto(true)}
+          onEditarEndereco={abrirEndereco}
         />
       ) : data.layout === 'minimalista' ? (
         <LayoutMinimalista
@@ -486,7 +498,7 @@ export function CardapioCliente({ data }: { data: CardapioData }) {
           onAbrirModal={abrirModal}
           onAbrirCarrinho={() => { setCheckoutDireto(false); setCarrinhoAberto(true) }}
           enderecoCliente={clienteLocal.endereco ? `${clienteLocal.endereco}${clienteLocal.numero ? `, ${clienteLocal.numero}` : ''}` : ''}
-          onEditarEndereco={() => setEnderecoAberto(true)}
+          onEditarEndereco={abrirEndereco}
         />
       ) : (
         <LayoutClassico
@@ -498,7 +510,7 @@ export function CardapioCliente({ data }: { data: CardapioData }) {
           abaAtiva={abaAtiva}
           navegarPara={navegarPara}
           enderecoCliente={clienteLocal.endereco ? `${clienteLocal.endereco}${clienteLocal.numero ? `, ${clienteLocal.numero}` : ''}` : ''}
-          onEditarEndereco={() => setEnderecoAberto(true)}
+          onEditarEndereco={abrirEndereco}
           totalItens={totalItens}
           produtosFiltrados={produtosFiltrados}
           onAbrirModal={abrirModal}
@@ -510,6 +522,7 @@ export function CardapioCliente({ data }: { data: CardapioData }) {
 
       <CheckoutDrawer
         isOpen={carrinhoAberto}
+        enderecoAtual={enderecoAtual}
         startAtCustomer={checkoutDireto}
         onClose={() => setCarrinhoAberto(false)}
         itens={carrinho}
@@ -528,7 +541,7 @@ export function CardapioCliente({ data }: { data: CardapioData }) {
         formasPagamento={data.formasPagamento}
         entregaConfig={data.entregaConfig}
         valorMinimoPedido={data.valorMinimoPedido}
-        onClienteCadastrado={setClienteLocal}
+        onClienteCadastrado={c=>{setClienteLocal(c);setEnderecoAtual(null)}}
       />
 
       {avisoCarrinho && <div role="alert" className="fixed bottom-24 inset-x-4 mx-auto max-w-md z-[70] bg-amber-50 border border-amber-300 p-4 rounded-xl shadow-lg"><p>{avisoCarrinho}</p><button type="button" onClick={() => setAvisoCarrinho('')} className="font-semibold underline mt-2">Entendi</button></div>}
@@ -549,46 +562,14 @@ export function CardapioCliente({ data }: { data: CardapioData }) {
       />
       <FloatingWhatsApp data={data} />
       {enderecoAberto && <div className="fixed inset-0 z-[70] bg-black/50 flex items-center justify-center p-4" onClick={() => setEnderecoAberto(false)}>
-        <div className="bg-white rounded-3xl p-5 w-full max-w-md shadow-2xl" onClick={(event) => event.stopPropagation()}>
+        <div className="bg-white rounded-3xl p-5 w-full max-w-md shadow-2xl max-h-[92dvh] overflow-y-auto" onClick={(event) => event.stopPropagation()}>
           <h2 className="text-xl font-bold text-gray-900">Seu endereço</h2>
           <p className="text-sm text-gray-500 mt-1 mb-4">Ficará salvo neste navegador para as próximas compras.</p>
-          <div className="space-y-3">
-            <input className="w-full border rounded-xl p-3" placeholder="Rua ou avenida" value={clienteLocal.endereco} onChange={(e) => setClienteLocal({ ...clienteLocal, endereco: e.target.value })} />
-            <input className="w-full border rounded-xl p-3" placeholder="Número" value={clienteLocal.numero} onChange={(e) => setClienteLocal({ ...clienteLocal, numero: e.target.value })} />
-            {/* Barra de pesquisa do bairro */}
-            <div className="relative">
-              <input
-                type="text"
-                className="w-full border rounded-xl p-3 pr-10"
-                placeholder="Buscar bairro…"
-                value={buscaBairro}
-                onChange={(e) => setBuscaBairro(e.target.value)}
-              />
-              <Search className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
-            </div>
-            {bairrosFiltrados.length > 0 ? (
-              <select
-                className="w-full border rounded-xl p-3"
-                value={clienteLocal.bairro}
-                onChange={(e) => setClienteLocal({ ...clienteLocal, bairro: e.target.value })}
-                size={Math.min(6, bairrosFiltrados.length + 1)}
-              >
-                <option value="">Selecione o bairro</option>
-                {bairrosFiltrados.map((item: any) => (
-                  <option key={item.id} value={item.bairro}>{item.bairro}</option>
-                ))}
-              </select>
-            ) : (
-              <div className="border rounded-xl p-3 text-sm text-gray-500 bg-gray-50">
-                Nenhum bairro encontrado para “{buscaBairro}”
-              </div>
-            )}
-            <input className="w-full border rounded-xl p-3" placeholder="Complemento ou referência" value={clienteLocal.complemento} onChange={(e) => setClienteLocal({ ...clienteLocal, complemento: e.target.value })} />
-          </div>
-          <div className="flex gap-3 mt-5">
-            <button className="flex-1 border rounded-xl p-3" onClick={() => setEnderecoAberto(false)}>Cancelar</button>
-            <button className="flex-1 rounded-xl p-3 text-white font-semibold" style={{ background: data.theme.primary }} onClick={salvarEnderecoCliente} disabled={!clienteLocal.endereco.trim()}>Salvar endereço</button>
-          </div>
+          <EntregaView somenteEndereco cliente={rascunho} setCliente={setRascunho} enderecos={data.enderecos}
+            bairroSelecionado={zona} setBairroSelecionado={setZona} tenantSlug={data.tenant.slug}
+            entregaConfig={data.entregaConfig} taxaEntrega={data.entregaConfig?.metodo==='km'?rascunho?.taxa_km:zona?.taxa}
+            onContinuar={salvarEnderecoCliente}/>
+          <button type="button" className="w-full border rounded-xl p-3" onClick={()=>setEnderecoAberto(false)}>Cancelar</button>
         </div>
       </div>}
       <div className="max-w-6xl mx-auto px-4"><PublicReviews slug={data.tenant.slug} /></div>
