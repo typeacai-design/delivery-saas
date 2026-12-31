@@ -8,7 +8,7 @@ const PAGE=250
 async function allRows(make:(from:number,to:number)=>PromiseLike<{data:any[]|null;error:any}>){
  const result:any[]=[];for(let n=0;;n+=PAGE){const {data,error}=await make(n,n+PAGE-1);if(error)throw error;result.push(...(data||[]));if(!data||data.length<PAGE)return result}
 }
-const orderCols='id,valor_total,data_criacao,status,forma_pagamento,valor_pago,pago,tipo_pedido,tipo_entrega,sessao_mesa_id,motivo_cancelamento,cancelado_em,deleted_at'
+const orderCols='id,valor_total,data_criacao,lancado_em,status,forma_pagamento,valor_pago,pago,tipo_pedido,tipo_entrega,sessao_mesa_id,motivo_cancelamento,cancelado_em,deleted_at'
 export async function GET(request:Request){
  const auth=await authenticatedTenant(MANAGEMENT_ROLES)
  if(!auth.tenantId)return Response.json({error:'Acesso indisponível.'},{status:tenantAuthStatus(auth)??403})

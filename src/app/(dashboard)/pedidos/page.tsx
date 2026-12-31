@@ -1981,7 +1981,7 @@ export default function PedidosPage() {
               <div className="flex justify-between items-start">
                 <div>
                   <h2 className="text-xl font-bold">Pedido {formatarCodigoPedido(selectedPedido.id, selectedPedido.data_criacao, (selectedPedido as any).codigo)}</h2>
-                  <p className="text-gray-500">{formatDateFull(selectedPedido.data_criacao)}</p>
+                  {(selectedPedido as any).lancado_em ? <p className="text-gray-500">Data do pedido · {brasiliaDay(new Date(selectedPedido.data_criacao)).split('-').reverse().join('/')}<br/>Lançado em {new Date((selectedPedido as any).lancado_em).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo'})}</p> : <p className="text-gray-500">{formatDateFull(selectedPedido.data_criacao)}</p>}
                 </div>
                 <button onClick={() => {
                   setSelectedPedido(null)

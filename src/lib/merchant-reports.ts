@@ -20,6 +20,7 @@ export function buildReports(f:ReportFilters, orders:Row[], sessions:Row[], item
  const maps=Object.fromEntries(reportTabs.map(([id])=>[id,new Map<string,{nome:string;qtd:number;total:number}>()])) as Record<ReportTab,Map<string,{nome:string;qtd:number;total:number}>>
  const add=(tab:ReportTab,nome:string,qtd:number,valor:number)=>{const x=maps[tab].get(nome)||{nome,qtd:0,total:0};x.qtd+=qtd;x.total+=valor;maps[tab].set(nome,x)}
  const inRange=(d:string)=>!!d&&brasiliaDay(new Date(d))>=f.from&&brasiliaDay(new Date(d))<=f.to
+ const semHora=new Set(orders.filter(o=>o.lancado_em&&brasiliaDay(new Date(o.lancado_em))!==brasiliaDay(new Date(o.data_criacao))).map(o=>o.id))
  const paidIds=new Set<string>()
  const sessionMap=new Map(sessions.map(s=>[s.id,s]))
  let sales=0,count=0
@@ -31,7 +32,7 @@ export function buildReports(f:ReportFilters, orders:Row[], sessions:Row[], item
   sales+=filtered;count++;ids.forEach(id=>paidIds.add(id))
   const d=new Date(date), day=brasiliaDay(d)
   add('periodo',day,1,filtered);add('dias',day,1,filtered)
-  add('horarios',new Intl.DateTimeFormat('pt-BR',{timeZone:BRASILIA,hour:'2-digit',hourCycle:'h23'}).format(d)+'h',1,filtered)
+  add('horarios',ids.some(id=>semHora.has(id))?'Sem horário':new Intl.DateTimeFormat('pt-BR',{timeZone:BRASILIA,hour:'2-digit',hourCycle:'h23'}).format(d)+'h',1,filtered)
   add('semana',new Intl.DateTimeFormat('pt-BR',{timeZone:BRASILIA,weekday:'long'}).format(d),1,filtered)
   add('modalidade',mode,1,filtered)
   selected.forEach(x=>add('pagamento',x.nome,1,x.valor))
