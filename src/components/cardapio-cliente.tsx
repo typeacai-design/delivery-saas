@@ -18,7 +18,10 @@ function BannerCarousel({ banners, fallback, height = 'h-56' }: { banners: strin
     return () => window.clearInterval(timer)
   }, [banners.length])
   if (!banners.length) return <>{fallback}</>
-  return <div className={`wd-banner relative rounded-2xl overflow-hidden mb-6 ${height} bg-gray-100`}>
+  // As artes horizontais da RM trazem texto e fotos até as bordas.
+  const fitCampaign = banners.every(url => url.startsWith('https://wedelivery.site/lojas/rmaa/banners/'))
+  const sizing = fitCampaign ? 'aspect-video w-full max-w-[760px] mx-auto' : height
+  return <div className={`wd-banner relative rounded-2xl overflow-hidden mb-6 ${sizing} bg-gray-100`}>
     {banners.map((url, index) => <img key={url} src={url} alt={`Banner promocional ${index + 1}`} className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-500 ${index === active ? 'opacity-100' : 'opacity-0'}`} />)}
     {banners.length > 1 && <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex gap-1.5 z-10">
       {banners.map((_, index) => <button key={index} type="button" aria-label={`Mostrar banner ${index + 1}`} onClick={() => setActive(index)} className={`w-2 h-2 rounded-full ${index === active ? 'bg-white' : 'bg-white/50'}`} />)}
