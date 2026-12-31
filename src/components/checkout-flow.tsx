@@ -336,7 +336,7 @@ export function CheckoutDrawer({
     const totalPago = formasPagamentoSelecionadas.reduce((sum, fp) => sum + fp.valor, 0)
     if (totalPago < total) return false
     if (precisaTroco && !trocoPara) return false
-    if (valorMinimoPedido && subtotal < valorMinimoPedido) return false
+    if (valorMinimoPedido > 0 && Math.round(subtotal * 100) < Math.round(valorMinimoPedido * 100)) return false
     return true
   }
 
@@ -587,7 +587,7 @@ export function CheckoutDrawer({
               onRemoveItem={onRemoveItem}
               onEditItem={onEditItem}
               onContinuar={() => {
-                if (carrinhoLocal.length === 0) return
+                if (carrinhoLocal.length === 0 || (valorMinimoPedido > 0 && Math.round(subtotal * 100) < Math.round(valorMinimoPedido * 100))) return
                 setStep('cliente')
               }}
               onAdicionarMais={onClose}
@@ -814,16 +814,17 @@ function CarrinhoView({ itens, onUpdateQuantity, onRemoveItem, onEditItem, onCon
         )
       })}
 
-      {valorMinimoPedido > 0 && subtotal < valorMinimoPedido && (
+      {valorMinimoPedido > 0 && Math.round(subtotal * 100) < Math.round(valorMinimoPedido * 100) && (
         <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-sm">
           <AlertCircle className="w-4 h-4 inline mr-2" />
-          Pedido mínimo: {formatCurrency(valorMinimoPedido)}
+          Pedido mínimo: {formatCurrency(valorMinimoPedido)}. Faltam {formatCurrency(Math.max(0, Math.round((valorMinimoPedido - subtotal) * 100) / 100))} em produtos para continuar.
         </div>
       )}
 
       <button
         onClick={onContinuar}
-        className="w-full py-4 rounded-2xl font-bold text-white text-lg"
+        disabled={valorMinimoPedido > 0 && Math.round(subtotal * 100) < Math.round(valorMinimoPedido * 100)}
+        className="w-full py-4 rounded-2xl font-bold text-white text-lg disabled:opacity-50 disabled:cursor-not-allowed"
         style={{
           background: 'var(--cardapio-button)',
           boxShadow: '0 8px 24px -8px rgba(22,163,74,.5)',
