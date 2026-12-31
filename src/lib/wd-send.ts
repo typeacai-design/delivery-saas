@@ -19,7 +19,7 @@ export async function counts(){
 type Job={id:string,kind:string,recipient:string,label:string,detail:string,shop:string,tries:number,bill:string,direct:boolean,created:string}
 async function report(j:Job,issue:string,state='failed'){
  await queue().update({state,issue:issue.slice(0,240)}).eq('id',j.id)
- if(j.kind!=='error'&&!j.direct)await billingClient().rpc('wd_enqueue',{k:'error',t:null,info:models[j.kind]?.subject+' • '+j.id.slice(0,8),dedup:j.id})
+ if(j.kind!=='error'&&j.label!=='Teste • Loja Exemplo')await billingClient().rpc('wd_enqueue',{k:'error',t:null,info:models[j.kind]?.subject+' • '+j.id.slice(0,8),dedup:j.id})
 }
 async function deliver(j:Job,target='',test=false){
  const db=billingClient(), k=j.kind, m=await setting(k)
@@ -55,6 +55,16 @@ async function deliver(j:Job,target='',test=false){
  const d=new Date().toLocaleDateString('sv-SE',{timeZone:'America/Sao_Paulo'})
  if(k==='today'&&d!==f.data.vencimento||k==='soon'&&d>=f.data.vencimento)return skip()
  }
+ if(!j.direct&&m.group==='Administração'){
+ const current=await db.from('saas_config').select('valor').eq('chave','admin').single()
+ if(current.error)throw current.error
+ if(current.data?.valor?.emailAdmin!==j.recipient)return skip()
+ }
+ if(k==='back'&&j.shop){
+ const unpaid=await db.from('faturas_assinatura').select('id').eq('tenant_id',j.shop).is('pago_em',null).not('checkout_url','is',null).lt('vencimento',new Date().toLocaleDateString('sv-SE',{timeZone:'America/Sao_Paulo'})).limit(1)
+ if(unpaid.error)throw unpaid.error
+ if(unpaid.data?.length)return skip()
+ }
  const mail=renderMail(k,m,j.label,j.detail,target,m.optional?site+'/preferencias-emails':'')
  if(test)mail.subject='[Teste] '+mail.subject
  const out=await enviarEmail({to:j.recipient,...mail,idempotencyKey:'wd-'+j.id})
@@ -64,7 +74,7 @@ async function deliver(j:Job,target='',test=false){
  if(k==='invoice'&&j.bill)await db.from('faturas_assinatura').update({email_enviado_em:later(0),email_destino:j.recipient}).eq('id',j.bill)
  return {success:true}
  }
- const issue=String(out.error||'Envio não confirmado')
+ const issue=j.direct?'Falha no envio imediato. Verifique o provedor.':String(out.error||'Envio não confirmado')
  if(!j.direct&&j.tries<4)await queue().update({state:'queued',issue:issue.slice(0,200),due:later(60000*3**j.tries)}).eq('id',j.id)
  else await report(j,issue)
  return {success:false}
@@ -93,7 +103,7 @@ export async function processMail(){
  if(error)throw error
  for(const j of data||[]){
  try{
- if(j.tries>5){await report(j,'Limite de tentativas atingido');continue}
+ if(j.tries>5||j.tries>1&&Date.now()-Date.parse(j.created)>82800000){await report(j,'Limite de tentativas atingido');continue}
  if(models[j.kind]?.optional&&(c.day>=c.daily||c.month>=c.monthly)){await queue().update({state:'quota'}).eq('id',j.id);continue}
  await deliver(j);c.day++;c.month++
  }catch{if(j.tries>=4)await report(j,'Erro de processamento')}

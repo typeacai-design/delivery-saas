@@ -53,11 +53,12 @@ export async function POST(request: Request) {
     const tokenHash = createHash('sha256').update(rawToken).digest('hex')
     const { data: pending, error: pendingError } = await authAdmin.from('convites_loja').insert({ tenant_id: usuarioLoja.tenant_id, email: String(email).toLowerCase(), nome, role, token_hash: tokenHash, expires_at: new Date(Date.now()+48*60*60*1000).toISOString() }).select('id').single()
     if (pendingError) throw pendingError
-    const redirectTo = 'https://wedelivery.site/equipe/aceitar?token='+encodeURIComponent(rawToken)
-    const {data:link,error:inviteError}=await authAdmin.auth.admin.generateLink({type:'invite',email,options:{data:{nome},redirectTo}})
+    const redirectTo = 'https://wedelivery.site/equipe/aceitar#token='+encodeURIComponent(rawToken)
+    const {data:link,error:inviteError}=await authAdmin.auth.admin.generateLink({type:'invite',email,options:{data:{nome},redirectTo:'https://wedelivery.site/equipe/aceitar'}})
     const hash=link?.properties?.hashed_token
     const url=hash?redirectTo+'&invite='+encodeURIComponent(hash):redirectTo
-    const sent=await immediate('invite',String(email).toLowerCase(),inviteError?'Entre com seu e-mail e abra o convite em até 48 horas.':'Confirme seu acesso pelo botão abaixo.',url)
+    const {data:store}=await authAdmin.from('tenants').select('nome').eq('id',tenantId).single()
+    const sent=await immediate('invite',String(email).toLowerCase(),(store?.nome||'WeDelivery')+'\n'+(inviteError?'Entre com seu e-mail e abra o convite em até 48 horas.':'Confirme seu acesso pelo botão abaixo.'),url)
     if(!sent.success){await authAdmin.from('convites_loja').delete().eq('id',pending.id);return NextResponse.json({error:'Não foi possível enviar o convite seguro.'},{status:503})}
     return NextResponse.json({ pending: true })
 

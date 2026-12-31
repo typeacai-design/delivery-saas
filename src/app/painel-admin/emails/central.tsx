@@ -19,7 +19,7 @@ export default function Central(){
  await refresh();show(action==='test'?'Teste enviado ao ADM.':action==='retry'||action==='decide'?'Aviso colocado na fila.':'Alterações salvas.')
  }catch(e){show(e instanceof Error?e.message:'Erro de conexão.')}finally{lock(false)}
  }
- const sample=kind==='otp'?'482 716':models[kind].icon==='R$'?'R$ 50,00 • Vencimento em 10/01':models[kind].icon==='?'?'Dúvida sobre o cardápio':kind==='week'||kind==='month'?'42 pedidos • R$ 1.254,00':''
+ const sample=kind==='correct'?'Confira o telefone de contato da loja.':kind==='rejected'?'Exemplo de motivo informado pela administração.':kind==='otp'?'482 716':models[kind].icon==='R$'?'R$ 50,00 • Vencimento em 10/01':models[kind].icon==='?'?'Dúvida sobre o cardápio':kind==='week'||kind==='month'?'42 pedidos • R$ 1.254,00':''
  return <main className="wdcentral"><style>{`
  .wdcentral{max-width:1060px;margin:auto;padding:30px 14px 120px;text-align:center;color:#153f31;font:15px/1.55 system-ui;overflow-wrap:anywhere}
  .wdcentral section{border:1px solid #d9eae0;background:white;border-radius:22px;padding:18px;margin:16px auto}
