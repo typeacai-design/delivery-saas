@@ -62,13 +62,17 @@ export default function AvisoEntregas({usuario}:{usuario:string}){
     #wd-entregas-aviso .x{position:absolute;top:12px;right:12px;background:white;color:#233930;border:1px solid #dceae1;font:24px/1 Arial;padding:0;width:36px;height:36px;border-radius:50%}
     #wd-entregas-aviso .copy{padding:22px 24px 12px}
     #wd-entregas-aviso .tag{font-size:11px;text-transform:uppercase;letter-spacing:1.4px;font-weight:800;color:#087541}
-    #wd-entregas-aviso .row{display:flex;gap:12px;align-items:flex-start;margin:17px 0 0}
+    #wd-entregas-aviso .row{display:flex;flex-direction:column;gap:6px;align-items:center;margin:17px 0 0}
     #wd-entregas-aviso .row b{display:block;font-size:15px;margin-bottom:2px}
     #wd-entregas-aviso .row p{font-size:14px}
     #wd-entregas-aviso .row svg{flex:none;width:36px;height:36px;padding:7px;background:#e7f8ed;border-radius:11px;color:#078445;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
     #wd-entregas-aviso .go{display:block;width:100%;background:#068344;color:white;min-height:46px;margin-top:21px}
     #wd-entregas-aviso .go:hover{background:#066b3a}
     #wd-entregas-aviso .later{width:100%;margin-top:3px}
+    #wd-entregas-aviso .copy,#wd-entregas-aviso .copy :is(h1,p,b,.row,.tag,button){text-align:center;text-wrap:balance}
+    #wd-entregas-aviso .copy>p strong{display:block}
+    #wd-entregas-aviso .row>div{width:100%}
+    #wd-entregas-aviso .row svg{width:32px;height:32px;padding:6px}
     @media(max-width:410px),(max-height:720px){#wd-entregas-aviso .copy{padding:16px 18px 8px}#wd-entregas-aviso .row{margin-top:13px}#wd-entregas-aviso .go{margin-top:15px}#wd-entregas-aviso .copy>p{font-size:14px}#wd-entregas-aviso .hero{height:112px}#wd-entregas-aviso .row p{font-size:13.5px}}
     `}</style>
     <div className="hero">
