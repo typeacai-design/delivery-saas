@@ -30,7 +30,7 @@ export async function PATCH(request: Request) {
     // Always scope the lookup by tenant to prevent cross-store access.
     const { data: pedido, error: fetchError } = await admin
       .from('pedidos')
-      .select('id, codigo, tenant_id, valor_total, forma_pagamento, pago, tipo_pedido, sessao_mesa_id')
+      .select('id, codigo, tenant_id, valor_total, forma_pagamento, pago, tipo_pedido, sessao_mesa_id, data_criacao, lancado_em')
       .eq('id', pedido_id)
       .eq('tenant_id', tenantId)
       .maybeSingle()
@@ -57,6 +57,7 @@ export async function PATCH(request: Request) {
       return NextResponse.json({ success: true, pago, unchanged: true })
     }
 
+    const vendaAnterior=pedido.lancado_em && pedido.data_criacao && brasiliaDay(new Date(pedido.lancado_em))>brasiliaDay(new Date(pedido.data_criacao))
     // Atualizar status de pagamento
     const { data: updated, error: updateError } = await admin
       .from('pedidos')
@@ -100,8 +101,8 @@ export async function PATCH(request: Request) {
           tipo: 'entrada',
           descricao: `Pedido #${pedido.codigo || pedido_id.slice(0, 8)}`,
           valor: pedido.valor_total,
-          data: brasiliaDay(), // campo date: YYYY-MM-DD
-          categoria: 'venda',
+          data: vendaAnterior?brasiliaDay(new Date(pedido.data_criacao)):brasiliaDay(), // campo date: YYYY-MM-DD
+          categoria: vendaAnterior?'pedido':'venda',
           referencia_id: pedido_id,
           forma_pagamento: formaPagamento,
         })

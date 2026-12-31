@@ -1,3 +1,4 @@
+import {brasiliaDay, validCivilDay} from '@/lib/brasilia'
 import { assinaturaVencida } from '@/lib/assinaturas-server'
 import { PEDIDOS_BLOQUEADOS } from '@/lib/assinaturas'
 import { FlavorValidationError, normalizeManualFlavorItems, manualFlavorTotals } from '@/lib/flavor-order-server'
@@ -26,6 +27,13 @@ export async function POST(request: Request) {
 
     if (tenantId && await assinaturaVencida(tenantId)) return NextResponse.json({ error: PEDIDOS_BLOQUEADOS }, { status: 402 })
     const body = await request.json()
+    const hoje=brasiliaDay()
+    const dia=body.data_pedido===undefined?hoje:body.data_pedido
+    if(typeof dia!=='string'||!validCivilDay(dia)||dia>hoje||dia<'0001-01-01')
+      return NextResponse.json({error:'Informe uma data válida até hoje.'},{status:400})
+    const anterior=dia<hoje
+    if(anterior && body.venda_concluida!==true)
+      return NextResponse.json({error:'Confirme a venda concluída e paga na data indicada.'},{status:400})
     const {
       cliente_id,
       cliente_nome,
@@ -62,7 +70,9 @@ export async function POST(request: Request) {
     }
 
     const admin = adminClient()
-    if (tipo_pedido === 'mesa' || tipo_entrega === 'mesa') {
+    if(anterior && (!formaPagamentoUnica || sessao_mesa_id || (tipo_pedido==='mesa' || tipo_entrega==='mesa') && (tipo_pedido!==tipo_entrega||!String(body.mesa_numero||'').trim())))
+      return NextResponse.json({error:'Confira a forma de pagamento e a mesa. A venda anterior deve ficar separada de comandas abertas.'},{status:400})
+    if (!anterior && (tipo_pedido === 'mesa' || tipo_entrega === 'mesa')) {
       if (!sessao_mesa_id) return NextResponse.json({ error: 'Selecione uma mesa aberta' }, { status: 400 })
       const { data: sessao, error: sessaoError } = await admin.from('sessoes_mesa')
         .select('id,status').eq('id', sessao_mesa_id).eq('tenant_id', tenantId).single()
@@ -96,9 +106,10 @@ export async function POST(request: Request) {
       observacao: item.observacao || null,
       pontos: item.pontos || 0,
     }))
-    const { data: pedido, error: pedidoError } = await admin.rpc('criar_pedido_manual_atomico', {
+    const { data: pedido, error: pedidoError } = await admin.rpc(anterior?'registrar_venda_anterior':'criar_pedido_manual_atomico', {
+      ...(anterior?{p_dia:dia,p_mesa:tipo_pedido==='mesa'?String(body.mesa_numero).trim():null}:{}),
       p_tenant_id: tenantId, p_pedido: {
-        tenant_id: tenantId,
+        tenant_id: tenantId, lancado_em: new Date().toISOString(),
         cliente_id: cliente_id || null,
         cliente_nome: cliente_nome || 'Cliente',
         cliente_whatsapp: cliente_whatsapp?.replace(/\D/g, '') || null,
@@ -106,8 +117,8 @@ export async function POST(request: Request) {
         taxa_entrega: taxa_entrega || 0,
         valor_desconto: valor_desconto || 0,
         valor_total: totalCorrigido,
-        forma_pagamento: tipo_pedido === 'mesa' ? [] : [formaPagamentoUnica || 'dinheiro'],
-        valor_pago: tipo_pedido === 'mesa' ? [] : [totalCorrigido],
+        forma_pagamento: !anterior && tipo_pedido === 'mesa' ? [] : [formaPagamentoUnica || 'dinheiro'],
+        valor_pago: !anterior && tipo_pedido === 'mesa' ? [] : [totalCorrigido],
         troco: troco_para || 0,
         observacoes: observacoes || null,
         tipo_entrega: tipo_entrega || 'delivery',

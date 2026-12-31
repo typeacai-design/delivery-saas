@@ -1,4 +1,5 @@
 'use client'
+import {brasiliaDay, validCivilDay, civilLabel} from '@/lib/brasilia'
 import { ProdutoModal as MontagemSabores } from '@/components/checkout-flow'
 import { flavorLabel } from '@/lib/flavor-pricing'
 import { chargedProductBase } from '@/lib/product-pricing'
@@ -727,6 +728,17 @@ export default function NovoPedidoPage() {
 
   // Tipo de entrega
   const [tipoEntrega, setTipoEntrega] = useState<'delivery' | 'retirada' | 'mesa'>('delivery')
+  const [hoje,setHoje]=useState(()=>brasiliaDay())
+  const [dataEscolhida,setDataEscolhida]=useState<string|null>(null)
+  const dataPedido=dataEscolhida??hoje
+  const anterior=validCivilDay(dataPedido)&&dataPedido<hoje
+  useEffect(()=>{
+    const atualizar=()=>setHoje(brasiliaDay())
+    atualizar()
+    const timer=setInterval(atualizar,30000)
+    window.addEventListener('focus',atualizar)
+    return ()=>{clearInterval(timer);window.removeEventListener('focus',atualizar)}
+  },[])
   const [mesaNumero, setMesaNumero] = useState('')
   const [mesaSessaoId, setMesaSessaoId] = useState<string | null>(null)
   const [mesaClienteNome, setMesaClienteNome] = useState('')
@@ -1011,6 +1023,11 @@ export default function NovoPedidoPage() {
   const ajusteValor = tipoAjuste === 'desconto' ? valorAjuste : -valorAjuste
 
   const criarPedido = async () => {
+    if(!validCivilDay(dataPedido)||dataPedido>brasiliaDay()||dataPedido<'0001-01-01'){
+      toastError('Escolha uma data válida até hoje.')
+      return
+    }
+    if(hoje!==brasiliaDay()){setHoje(brasiliaDay());toastError('O dia mudou. Confira a data do pedido.');return}
     if (itens.length === 0) {
       toastError('Adicione pelo menos um item ao pedido')
       return
@@ -1068,7 +1085,7 @@ export default function NovoPedidoPage() {
 
       // Se for mesa, criar sessão antes (ou reusar a que veio da URL)
       let sessaoMesaId: string | null = null
-      if (tipoEntrega === 'mesa') {
+      if (tipoEntrega === 'mesa' && !anterior) {
         if (!mesaNumero.trim()) {
           toastError('Informe o número da mesa')
           setLoading(false)
@@ -1115,6 +1132,7 @@ export default function NovoPedidoPage() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
+          data_pedido:dataPedido, venda_concluida:anterior, mesa_numero:tipoEntrega==='mesa'?mesaNumero.trim():null,
           cliente_id: tipoEntrega === 'mesa' ? null : clienteId,
           cliente_nome: tipoEntrega === 'mesa' ? mesaClienteNome.trim() || `Mesa ${mesaNumero}` : nomeCliente,
           cliente_whatsapp: tipoEntrega === 'mesa' ? mesaClienteWhatsapp.trim() || null : telefoneCliente,
@@ -1124,7 +1142,7 @@ export default function NovoPedidoPage() {
           valor_desconto: ajusteValor > 0 ? ajusteValor : 0,
           valor_acrescimo: Math.max(0, -ajusteValor),
           valor_total: total,
-          forma_pagamento: tipoEntrega === 'mesa' ? null : formaPagamento,
+          forma_pagamento: !anterior && tipoEntrega === 'mesa' ? null : formaPagamento,
           troco_para: tipoEntrega === 'mesa' ? null : troco,
           bairro_entrega: bairroSelecionado?.bairro || null,
           taxa_bairro: taxaEntrega,
@@ -1143,6 +1161,13 @@ export default function NovoPedidoPage() {
 
       const pedido = data
 
+      if(anterior){
+        setPedidoCriado(pedido)
+        setWhatsappMsg('')
+        setWhatsappUrl('')
+        toastSuccess('Venda registrada em '+civilLabel(dataPedido))
+        return
+      }
       // Gerar mensagem WhatsApp
       const whatsappRes = await fetch('/api/whatsapp-pedido', {
         method: 'POST',
@@ -1178,6 +1203,7 @@ export default function NovoPedidoPage() {
   }
 
   const novoPedido = () => {
+    setDataEscolhida(null)
     setPedidoCriado(null)
     setWhatsappUrl('')
     setWhatsappMsg('')
@@ -1228,7 +1254,17 @@ export default function NovoPedidoPage() {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* ====== COLUNA 1: Cliente + Entrega + Pagamento ====== */}
         <div className="space-y-5">
-
+          <div className="glass p-5 space-y-2">
+            <label htmlFor="data-pedido" className="block font-semibold">Data do pedido</label>
+            <input type="date" id="data-pedido" required max={hoje} value={dataPedido} disabled={loading}
+              onChange={e=>setDataEscolhida(e.target.value===hoje?null:e.target.value)}
+              className="form-input block w-full min-w-0" aria-describedby="ajuda-data-pedido"/>
+            <p id="ajuda-data-pedido" className="text-sm" role="status">
+            {!validCivilDay(dataPedido)||dataPedido>hoje?'Selecione uma data até hoje.':anterior?
+              <>A venda será registrada como <strong>concluída e paga em {civilLabel(dataPedido)}</strong> e entrará no faturamento desse dia. Não vai para a fila de preparo.{tipoEntrega==='mesa'?' Será criada uma comanda fechada separada.':''}</>
+              :'Para registrar uma venda já concluída e paga, escolha a data em que ela aconteceu.'}
+            </p>
+          </div>
           {/* Tipo de Entrega */}
           <div className="glass p-5">
             <h3 className="font-semibold mb-4">Tipo de Entrega</h3>
@@ -1478,7 +1514,7 @@ export default function NovoPedidoPage() {
           )}
 
           {/* Pagamento (oculto em Mesa — pergunta so ao fechar a mesa) */}
-          {tipoEntrega !== 'mesa' && (
+          {(tipoEntrega !== 'mesa'||anterior) && (
           <div className="glass p-5">
             <h3 className="font-semibold mb-4 flex items-center gap-2">
               <CreditCard className="w-5 h-5 text-green-600" />
@@ -1764,7 +1800,7 @@ export default function NovoPedidoPage() {
           {/* Botão Finalizar */}
           <button
             onClick={criarPedido}
-            disabled={loading || itens.length === 0 || (tipoEntrega === 'delivery' && !bairroSelecionado) || (tipoEntrega === 'mesa' && !mesaNumero.trim())}
+            disabled={!validCivilDay(dataPedido)||dataPedido>hoje||loading || itens.length === 0 || (tipoEntrega === 'delivery' && !bairroSelecionado) || (tipoEntrega === 'mesa' && !mesaNumero.trim())}
             className="btn-primary w-full mt-6 py-4 text-lg disabled:opacity-50"
           >
             {loading ? (
@@ -1772,7 +1808,7 @@ export default function NovoPedidoPage() {
             ) : (
               <>
                 <Check className="w-5 h-5" />
-                Finalizar Pedido
+                {anterior?'Registrar venda paga em '+civilLabel(dataPedido):'Finalizar Pedido'}
               </>
             )}
           </button>
@@ -1830,7 +1866,7 @@ export default function NovoPedidoPage() {
               </div>
             )}
 
-            <div className="flex gap-3">
+            {anterior?<p className="text-sm font-semibold">Venda paga em {civilLabel(dataPedido)} · Confira em Pedidos → Histórico.</p>:(            <div className="flex gap-3">
               <button onClick={copiarMsg} className="flex-1 px-4 py-3 rounded-2xl font-medium border border-gray-300 hover:bg-gray-50 transition">
                 📋 Copiar mensagem
               </button>
@@ -1840,7 +1876,7 @@ export default function NovoPedidoPage() {
                   Abrir WhatsApp
                 </a>
               )}
-            </div>
+            </div>)}
 
             <button onClick={novoPedido} className="mt-4 text-sm text-gray-500 hover:text-gray-900 hover:underline">
               ← Lançar outro pedido
