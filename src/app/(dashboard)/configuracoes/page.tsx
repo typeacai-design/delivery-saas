@@ -15,7 +15,7 @@ import { formatCurrency } from '@/lib/utils'
 import { CoordinateMap } from '@/components/coordinate-map'
 import { useToast } from '@/components/toast'
 
-type Tab = 'horarios' | 'entregas' | 'mesas' | 'perfil'
+type Tab = 'horarios' | 'entregas' | 'mesas' | 'perfil' | 'pedidos'
 
 const DIAS_SEMANA = [
   { id: 'seg', nome: 'Segunda' },
@@ -33,7 +33,7 @@ export default function ConfiguracoesPage() {
   const [tab, setTab] = useState<Tab>('horarios')
   const abaBusca = useSearchParams().get('tab')
   useEffect(() => {
-    if ((['horarios', 'entregas', 'mesas', 'perfil'] as readonly string[]).includes(abaBusca ?? '')) setTab(abaBusca as Tab)
+    if ((['horarios', 'entregas', 'mesas', 'perfil', 'pedidos'] as readonly string[]).includes(abaBusca ?? '')) setTab(abaBusca as Tab)
   }, [abaBusca])
   const [tenant, setTenant] = useState<any>(null)
   const [loadingTenant, setLoadingTenant] = useState(false)
@@ -83,6 +83,7 @@ export default function ConfiguracoesPage() {
   const tabs = [
     { id: 'horarios', label: 'Horários', icon: Clock },
     { id: 'entregas', label: 'Entregas', icon: MapPin },
+    { id: 'pedidos', label: 'Pedidos', icon: CreditCard },
     { id: 'mesas', label: 'Mesas', icon: Utensils },
     { id: 'perfil', label: 'Meu perfil', icon: User },
   ] as const
@@ -131,6 +132,7 @@ export default function ConfiguracoesPage() {
 
       {tab === 'horarios' && <HorariosTab tenant={tenant} loadTenantFromParent={loadTenant} />}
       {tab === 'entregas' && <EntregasTab />}
+      {tab === 'pedidos' && <PedidosTab tenant={tenant} onSaved={loadTenant} />}
       {tab === 'mesas' && <MesasTab tenant={tenant} />}
       {tab === 'perfil' && <PerfilEditavel tenant={tenant} onSaved={async () => {
         await loadTenant()
@@ -138,6 +140,55 @@ export default function ConfiguracoesPage() {
       }} onReload={loadTenant} />}
     </div>
   )
+}
+
+
+function PedidosTab({ tenant, onSaved }: { tenant: any; onSaved: () => Promise<void> }) {
+  const { error: toastError, success: toastSuccess } = useToast()
+  const [ativo, setAtivo] = useState(false)
+  const [valor, setValor] = useState('')
+  const [saving, setSaving] = useState(false)
+  useEffect(() => {
+    const n = Number(tenant?.config?.valor_minimo_pedido || 0)
+    setAtivo(n > 0)
+    setValor(n > 0 ? String(n).replace('.', ',') : '')
+  }, [tenant?.id, tenant?.config?.valor_minimo_pedido])
+  const salvar = async () => {
+    const n = Number(valor.trim().replace(',', '.'))
+    if (ativo && (!/^\d+(?:[.,]\d{1,2})?$/.test(valor.trim()) || !Number.isFinite(n) || n <= 0)) {
+      toastError('Informe um valor mínimo válido, maior que zero.')
+      return
+    }
+    setSaving(true)
+    try {
+      const supabase = createClient()
+      const tid = await activeTenantId()
+      if (!tid || tid !== tenant?.id) throw new Error('Loja ativa não encontrada.')
+      const { data, error } = await supabase.from('tenants').select('config').eq('id', tid).single()
+      if (error) throw error
+      const config = { ...(data.config || {}), valor_minimo_pedido: ativo ? Math.round(n * 100) / 100 : 0 }
+      const { error: updateError } = await supabase.from('tenants').update({ config }).eq('id', tid).select('id').single()
+      if (updateError) throw updateError
+      await onSaved()
+      toastSuccess('Pedido mínimo salvo com sucesso!')
+    } catch (e: any) {
+      toastError(e.message || 'Não foi possível salvar.')
+    } finally { setSaving(false) }
+  }
+  if (!tenant) return <div className="glass p-6 text-center">Carregando configurações...</div>
+  return <div className="glass p-6 space-y-4 text-center">
+    <h2 className="text-lg font-semibold">Pedido mínimo</h2>
+    <label className="flex items-center justify-center gap-3">
+      <input type="checkbox" checked={ativo} disabled={saving} onChange={e => setAtivo(e.target.checked)} />
+      Exigir valor mínimo por pedido
+    </label>
+    {ativo && <label className="block space-y-2">
+      <span>Valor mínimo do pedido (R$)</span>
+      <input className="form-input text-center" inputMode="decimal" value={valor} disabled={saving} onChange={e => setValor(e.target.value)} placeholder="50,00" />
+    </label>}
+    <p className="hint">A taxa de entrega não será considerada no pedido mínimo.</p>
+    <button type="button" className="btn-primary w-full justify-center" disabled={saving} onClick={salvar}><Save size={14} />{saving ? 'Salvando...' : 'Salvar pedido mínimo'}</button>
+  </div>
 }
 
 function HorariosTab({ tenant, loadTenantFromParent }: { tenant: any; loadTenantFromParent?: () => Promise<void> }) {
