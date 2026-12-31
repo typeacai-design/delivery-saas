@@ -9,7 +9,9 @@ export async function POST(request: Request) {
   const {user,tenantId}=await authenticatedTenant(MANAGEMENT_ROLES)
   if(!user || !tenantId || user.id!==body.usuario) return new Response(null,{status:403})
   const db=createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!,process.env.SUPABASE_SERVICE_ROLE_KEY!,{auth:{persistSession:false,autoRefreshToken:false}})
-  const {data,error}=await db.rpc('registrar_aviso_entregas',{p_usuario:user.id,p_acesso:body.acesso})
+  const {data,error}=body.aviso==='data-pedido'
+    ? await db.rpc('registrar_aviso_data_pedido',{p_usuario:user.id})
+    : await db.rpc('registrar_aviso_entregas',{p_usuario:user.id,p_acesso:body.acesso})
   if(error) return new Response(null,{status:503})
   return Response.json({mostrar:data===true},{headers:{'Cache-Control':'no-store'}})
 }
