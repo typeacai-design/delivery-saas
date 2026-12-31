@@ -1,4 +1,6 @@
 'use client'
+import dynamic from 'next/dynamic'
+const DeliveryMap=dynamic(()=>import('@/components/coordinate-map').then(m=>m.CoordinateMap),{ssr:false,loading:()=> <p>Carregando mapa…</p>})
 import { createFlavorSnapshot, flavorLabel } from '@/lib/flavor-pricing'
 import { chargedProductBase } from '@/lib/product-pricing'
 
@@ -67,6 +69,9 @@ export interface ClienteLocal {
   accessToken?: string
   latitude?: number
   longitude?: number
+  confirmado?: boolean
+  cotacao?: {km:number;ate:number;sinal:string}
+  taxa_km?: number
 }
 
 // ============================================================
@@ -228,7 +233,7 @@ export function CheckoutDrawer({
           if (saved?.tenantSlug === tenantSlug && typeof saved.whatsapp === 'string'
             && typeof saved.nome === 'string' && saved.nome.trim()
             && saved.accessToken && digitosTelefone(saved.whatsapp) === telefone) {
-            setCliente({ ...perfilVazio, ...saved, whatsapp })
+            setCliente({ ...perfilVazio, ...saved, whatsapp, confirmado:false, cotacao:undefined, taxa_km:undefined })
             return
           }
         } catch { /* dados locais inválidos são ignorados */ }
@@ -251,9 +256,9 @@ export function CheckoutDrawer({
     }, 0)
   }, [carrinhoLocal])
 
-  const distanciaKm = Number((cliente as any).distancia_km || 0)
-  const taxaKmRaw = Math.max(Number(entregaConfig?.km?.minimo || 0), distanciaKm * Number(entregaConfig?.km?.valor_km || 0))
-  const taxaKm = entregaConfig?.km?.arredondamento === 'ceil' ? Math.ceil(taxaKmRaw) : entregaConfig?.km?.arredondamento === 'round' ? Math.round(taxaKmRaw) : taxaKmRaw
+
+
+  const taxaKm = cliente.confirmado ? Number(cliente.taxa_km||0) : 0
   const taxaEntrega = entregaConfig?.metodo === 'km' ? taxaKm : (bairroSelecionado?.taxa || 0)
   const tipoRecebimento = modoMesa ? 'mesa' : (cliente.tipo_recebimento || 'delivery')
   const taxaEntregaAplicada = tipoRecebimento === 'delivery' ? taxaEntrega : 0
@@ -310,8 +315,10 @@ export function CheckoutDrawer({
   const validarEntrega = () => {
     if (tipoRecebimento === 'retirada') return null
     if (!cliente.endereco.trim()) return 'Informe o endereço de entrega'
+    if(!cliente.numero.trim()||!cliente.bairro.trim()) return 'Informe o número e o bairro'
+    if(!cliente.confirmado||cliente.latitude==null||cliente.longitude==null)return 'Confirme o ponto de entrega no mapa'
     if (entregaConfig?.metodo === 'km') {
-      if (!cliente.latitude || !cliente.longitude || !(cliente as any).distancia_km) return 'Selecione um endereço válido nas sugestões para calcular a rota'
+      if(!cliente.cotacao || cliente.cotacao.ate<Date.now())return 'Atualize o frete confirmando o ponto novamente'
     } else if (!bairroSelecionado) return 'Selecione o bairro de entrega'
     return null
   }
@@ -409,13 +416,14 @@ export function CheckoutDrawer({
           valor: fp.valor
         })),
         troco_para: precisaTroco && trocoPara ? parseFloat(trocoPara) : null,
-        bairro_entrega: bairroSelecionado?.bairro || '',
+        bairro_entrega: tipoRecebimento==='delivery'?cliente.bairro:'',
+        ponto_confirmado: cliente.confirmado, cotacao:cliente.cotacao,
         taxa_bairro: taxaEntregaAplicada,
         endereco_entrega: cliente.endereco,
         numero_entrega: cliente.numero,
         complemento_entrega: cliente.complemento,
-        cliente_latitude: cliente.latitude || null,
-        cliente_longitude: cliente.longitude || null,
+        cliente_latitude: cliente.latitude ?? null,
+        cliente_longitude: cliente.longitude ?? null,
         tipo_entrega: tipoRecebimento,
         mesa_token: mesa?.token || null,
         cliente_aniversario: cliente.aniversario ? birthdayToIso(cliente.aniversario) : null,
@@ -440,7 +448,7 @@ export function CheckoutDrawer({
       const pedido = await pedidoRes.json()
       const telefone = digitosTelefone(cliente.whatsapp)
       if (telefone.length >= 10) {
-        const perfil = { ...cliente, accessToken, tenantSlug }
+        const perfil = { ...cliente, accessToken, tenantSlug, confirmado:false, cotacao:undefined, taxa_km:undefined }
         try {
           localStorage.setItem(clienteKey + ':' + telefone, JSON.stringify(perfil))
           localStorage.setItem(clienteKey, JSON.stringify(perfil))
@@ -487,7 +495,7 @@ export function CheckoutDrawer({
       endereco: tipoRecebimento === 'retirada' ? tenantEndereco : cliente.endereco,
       numero: tipoRecebimento === 'retirada' ? '' : cliente.numero,
       complemento: tipoRecebimento === 'retirada' ? undefined : cliente.complemento,
-      bairro: tipoRecebimento === 'retirada' ? '' : (bairroSelecionado?.bairro || ''),
+      bairro: tipoRecebimento === 'retirada' ? '' : cliente.bairro,
       observacoes: observacaoPedido, tipoEntrega: tipoRecebimento === 'mesa' ? 'retirada' : tipoRecebimento,
     })
     const telefoneUnificado = tenantTelefone?.replace(/\D/g, '') || ''
@@ -908,11 +916,39 @@ function EntregaView({ cliente, setCliente, bairroSelecionado, setBairroSelecion
     ),
     [enderecos, buscaBairro]
   )
-  const [sugestoes,setSugestoes]=useState<any[]>([]); const [routeError,setRouteError]=useState('');const [mapConfigured,setMapConfigured]=useState<boolean|null>(null)
-  useEffect(()=>{if(entregaConfig?.metodo!=='km')return;fetch('/api/mapbox/public',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'status',tenant_slug:tenantSlug})}).then(r=>r.json()).then(b=>{setMapConfigured(Boolean(b.configured));if(!b.configured)setRouteError('Entrega por quilômetro indisponível agora. Escolha retirada ou fale com a loja para usar entrega por bairro.')}).catch(()=>{setMapConfigured(false);setRouteError('Não foi possível carregar o cálculo de entrega.')})},[entregaConfig?.metodo])
-  useEffect(()=>{if(entregaConfig?.metodo!=='km'||mapConfigured!==true||cliente.endereco?.length<3)return;const timer=setTimeout(async()=>{const r=await fetch('/api/mapbox/public',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'search',tenant_slug:tenantSlug,query:cliente.endereco})});const b=await r.json();if(!r.ok)setRouteError(b.error||'Busca de endereço indisponível');setSugestoes(b.suggestions||[])},350);return()=>clearTimeout(timer)},[cliente.endereco,entregaConfig?.metodo,tenantSlug,mapConfigured])
-  const escolher=(s:any)=>{setSugestoes([]);setRouteError('');setCliente({...cliente,endereco:s.label,latitude:s.latitude,longitude:s.longitude,distancia_km:null,taxa_km:null})}
-  const calcularRota=async()=>{if(mapConfigured!==true)return setRouteError('Entrega por quilômetro indisponível agora. Escolha retirada ou fale com a loja.');if(!cliente.endereco?.trim()||!cliente.numero?.trim())return setRouteError('Informe o endereço e o número.');const address=`${cliente.endereco}, ${cliente.numero}`;const r=await fetch('/api/mapbox/public',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'route',tenant_slug:tenantSlug,address,latitude:cliente.latitude,longitude:cliente.longitude})});const b=await r.json();if(!r.ok)return setRouteError(b.error);setRouteError('');setCliente((c:any)=>({...c,latitude:b.latitude,longitude:b.longitude,distancia_km:b.km,taxa_km:b.taxa}))}
+  const [routeError,setRouteError]=useState('')
+  const [busy,setBusy]=useState(false)
+  const [sugestoes,setSugestoes]=useState<any[]>([])
+  const [movendo,setMovendo]=useState(false)
+  const km=entregaConfig?.metodo==='km'
+  const completo=Boolean(cliente.endereco?.trim()&&cliente.numero?.trim()&&cliente.bairro?.trim()&&(km||bairroSelecionado))
+  const alterar=(patch:any)=>{
+    setRouteError('')
+    setSugestoes([])
+    setCliente((c:any)=>({...c,...patch,confirmado:false,cotacao:undefined,taxa_km:undefined}))
+  }
+  async function consultar(action:'search'|'route'){
+    if(!completo)return setRouteError('Preencha rua, número e bairro.')
+    setBusy(true);setRouteError('')
+    try{
+      const res=await fetch('/api/mapbox/public',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
+        tenant_slug:tenantSlug,action,...(action==='search'?{query:[cliente.endereco,cliente.numero,cliente.bairro].join(', ')}:{latitude:cliente.latitude,longitude:cliente.longitude})
+      })})
+      const b=await res.json()
+      if(action==='search'){
+        if(!b.suggestions?.length)throw new Error('Endereço não localizado. Use o GPS ou ajuste o mapa manualmente.')
+        setSugestoes(b.suggestions)
+      }else{
+        if(!res.ok||!b.cotacao)throw new Error(b.error||'Não foi possível calcular o frete.')
+        setCliente((c:any)=>c.latitude===cliente.latitude&&c.longitude===cliente.longitude&&c.endereco===cliente.endereco&&c.numero===cliente.numero&&c.bairro===cliente.bairro?{...c,confirmado:true,cotacao:b.cotacao,taxa_km:b.taxa}:c)
+      }
+    }catch(err){setRouteError(err instanceof Error?err.message:'Tente novamente.')}
+    finally{setBusy(false)}
+  }
+
+
+
+
 
   return (
     <div className="p-4 space-y-4">
@@ -930,29 +966,29 @@ function EntregaView({ cliente, setCliente, bairroSelecionado, setBairroSelecion
       <p className="text-sm text-gray-600 mb-4">Endereço de entrega</p>
 
       <div>
-        <label className="block text-sm font-medium mb-1.5">Endereço</label>
+        <label className="block text-sm font-medium mb-1.5">Rua *</label>
         <div className="relative">
           <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
           <input
             type="text"
             value={cliente.endereco}
-            onChange={(e) => setCliente({ ...cliente, endereco: e.target.value, distancia_km:null, taxa_km:null })}
-            placeholder="Rua, número, referência"
+            onChange={e=>alterar({endereco:e.target.value})}
+            placeholder="Nome da rua" required
             className="w-full pl-10 py-3 border rounded-xl focus:ring-2 focus:ring-green-500 focus:border-green-500 outline-none"
           />
-          {entregaConfig?.metodo==='km'&&sugestoes.length>0&&<div className="relative"><div className="absolute z-20 top-0 bg-white border rounded-xl shadow w-full">{sugestoes.map(s=><button type="button" className="w-full text-left p-2 text-sm" key={s.id} onClick={()=>escolher(s)}>{s.label}</button>)}</div></div>}
-          {entregaConfig?.metodo==='km'&&cliente.distancia_km&&<p className="text-xs text-green-700 mt-1">Rota: {Number(cliente.distancia_km).toFixed(2)} km · taxa {formatCurrency(Number(cliente.taxa_km||0))}</p>}
-          {routeError&&<p className="text-xs text-red-600 mt-1">{routeError}</p>}
+
+
+
         </div>
       </div>
 
       <div className="grid grid-cols-2 gap-3">
         <div>
-          <label className="block text-sm font-medium mb-1.5">Número</label>
+          <label className="block text-sm font-medium mb-1.5">Número *</label>
           <input
             type="text"
             value={cliente.numero}
-            onChange={(e) => setCliente({ ...cliente, numero: e.target.value, distancia_km:null, taxa_km:null })}
+            required onChange={e=>alterar({numero:e.target.value})}
             placeholder="123"
             className="w-full py-3 px-3 border rounded-xl focus:ring-2 focus:ring-green-500 focus:border-green-500 outline-none"
           />
@@ -969,7 +1005,7 @@ function EntregaView({ cliente, setCliente, bairroSelecionado, setBairroSelecion
         </div>
       </div>
 
-      {entregaConfig?.metodo === 'km' && <button type="button" onClick={calcularRota} className="wd-secondary-action w-full py-3 rounded-xl border font-semibold">Calcular distância e taxa</button>}
+      {km&&<label className="block text-sm font-medium">Bairro *<input required className="w-full border p-3 rounded-xl mt-1" value={cliente.bairro} onChange={e=>alterar({bairro:e.target.value})} placeholder="Nome do bairro"/></label>}
 
       {entregaConfig?.metodo !== 'km' && <div>
         <label className="block text-sm font-medium mb-1.5">Bairro *</label>
@@ -1007,7 +1043,7 @@ function EntregaView({ cliente, setCliente, bairroSelecionado, setBairroSelecion
                     key={end.id}
                     onClick={() => {
                       setBairroSelecionado(end)
-                      setCliente({ ...cliente, bairro: end.bairro })
+                    alterar({bairro:end.bairro})
                       setMostrarBairros(false)
                       setBuscaBairro('')
                     }}
@@ -1024,7 +1060,17 @@ function EntregaView({ cliente, setCliente, bairroSelecionado, setBairroSelecion
           </div>
         )}
       </div>}
-
+      <section className="rounded-2xl border p-3 space-y-3">
+        <h3 className="font-semibold">Ponto de entrega *</h3>
+        <p className="text-sm">Marque a entrada da casa ou do prédio. A loja usará este ponto para a entrega.</p>
+        <button type="button" disabled={busy||!completo} className="w-full border rounded-xl p-3 text-sm font-semibold disabled:opacity-50" onClick={()=>consultar('search')}>Localizar endereço no mapa</button>
+        {sugestoes.map(s=><button key={s.id} type="button" className="w-full text-left border-b p-2 text-sm" onClick={()=>{setMovendo(false);alterar({latitude:s.latitude,longitude:s.longitude})}}>{s.label}</button>)}
+        <DeliveryMap value={cliente} origin={entregaConfig?.origem} onMove={()=>{setMovendo(true);alterar({})}} onChange={p=>{setMovendo(false);alterar(p)}}/>
+        {routeError&&<p role="alert" className="text-sm text-red-600">{routeError}</p>}
+        {cliente.confirmado&&<p role="status" className="text-sm font-semibold text-green-700">✓ Local confirmado {km&&cliente.cotacao&&' · '+cliente.cotacao.km.toFixed(2).replace('.',',')+' km · '+formatCurrency(taxaEntrega)}</p>}
+        <button type="button" disabled={busy||movendo||cliente.latitude==null||!completo} className="w-full rounded-xl p-3 text-white font-semibold disabled:opacity-50" style={{background:'var(--cardapio-button)'}} onClick={()=>km?consultar('route'):setCliente({...cliente,confirmado:true})}>{busy?'Consultando…':cliente.confirmado?'Confirmar novamente':km?'Confirmar ponto e calcular frete':'Confirmar ponto de entrega'}</button>
+        <p className="text-xs text-gray-500">© openrouteservice by HeiGIT · Dados do OpenStreetMap</p>
+      </section>
       {taxaEntrega > 0 && (
         <div className="wd-highlight p-3 rounded-xl border flex justify-between items-center">
           <span>Taxa de entrega</span><span className="wd-accent-text font-bold">{formatCurrency(taxaEntrega)}</span>

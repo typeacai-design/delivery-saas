@@ -1,3 +1,4 @@
+import { ponto } from '@/lib/frete-ors'
 import { NextResponse } from 'next/server'
 import { authenticatedTenant } from '@/lib/tenant-auth'
 
@@ -22,6 +23,12 @@ export async function POST(request: Request) {
   const body = await request.json()
   if (body.kind === 'km') {
     const { data: tenant } = await supabase.from('tenants').select('config').eq('id', tenantId).single()
+    if(body.metodo==='bairro'){
+      const config={...(tenant?.config||{}),entrega_metodo:'bairro'}
+      const {error}=await supabase.from('tenants').update({config}).eq('id',tenantId)
+      return error?response({error:error.message},400):response({ok:true})
+    }
+    if(!process.env.ORS_API_KEY||!ponto(body.origem))return response({error:'Marque a origem no mapa antes de salvar.'},400)
     const km = body.config || {}; const lat=Number(body.origem?.latitude), lng=Number(body.origem?.longitude)
     if (!['ceil','round','none'].includes(km.arredondamento) || !finite(km.valor_km) || Number(km.valor_km)<0 || !finite(km.minimo) || Number(km.minimo)<0 || !finite(km.max_km) || Number(km.max_km)<=0 || Number(km.max_km)>1000 || !Number.isFinite(lat)||lat < -90||lat > 90||!Number.isFinite(lng)||lng < -180||lng > 180) return response({ error: 'Configuração por km inválida' }, 400)
     const entrega_km={valor_km:Number(km.valor_km),minimo:Number(km.minimo),max_km:Number(km.max_km),arredondamento:km.arredondamento,vender_sem_estoque:km.vender_sem_estoque===true}

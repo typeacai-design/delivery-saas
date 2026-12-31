@@ -1,3 +1,4 @@
+import { ponto, validar } from '@/lib/frete-ors'
 import { CARDAPIO_BLOQUEADO } from '@/lib/assinaturas'
 import { formatarNomeProprio } from '@/lib/nome-proprio'
 import { brasiliaDay } from '@/lib/brasilia'
@@ -231,22 +232,16 @@ export async function POST(request: Request) {
     const pagamentosAtivos = Array.isArray(cfg.formas_pagamento) ? cfg.formas_pagamento : pagamentosCfg && typeof pagamentosCfg === 'object' ? Object.entries(pagamentosCfg).filter(([, v]) => v).map(([k]) => k) : ['dinheiro', 'pix', 'cartao_credito', 'cartao_debito']
 
     let taxaCalculada = 0
+    const destino = ponto({ latitude: cliente_latitude, longitude: cliente_longitude })
+    let distancia: number | null = null
     if (tipo_entrega === 'delivery') {
-      if (!endereco_entrega || !numero_entrega) return NextResponse.json({ error: 'Endereco e numero sao obrigatorios' }, { status: 400 })
+      if (![endereco_entrega,numero_entrega,bairro_entrega].every(v=>typeof v==='string'&&v.trim()) || !destino || body.ponto_confirmado !== true)
+        return NextResponse.json({error:'Preencha rua, número e bairro e confirme o ponto de entrega no mapa.'},{status:400})
       if (cfg.entrega_metodo === 'km') {
-        const token=process.env.MAPBOX_ACCESS_TOKEN; const origem={latitude:tenant.latitude,longitude:tenant.longitude}
-        if(!token||!Number.isFinite(Number(origem.latitude))||!Number.isFinite(Number(origem.longitude)))return NextResponse.json({error:'Não foi possível calcular a rota de entrega'},{status:400})
-        const address=`${String(endereco_entrega).trim()}, ${String(numero_entrega).trim()}${bairro_entrega?`, ${String(bairro_entrega).trim()}`:''}`.slice(0,400)
-        const geoResponse=await fetch(`https://api.mapbox.com/geocoding/v5/mapbox.places/${encodeURIComponent(address)}.json?country=br&language=pt&limit=1&access_token=${encodeURIComponent(token)}`,{cache:'no-store'})
-        if(!geoResponse.ok)return NextResponse.json({error:'Não foi possível validar o endereço de entrega'},{status:502})
-        const feature=(await geoResponse.json()).features?.[0],destinationLng=Number(feature?.center?.[0]),destinationLat=Number(feature?.center?.[1])
-        if(!Number.isFinite(destinationLng)||destinationLng < -180||destinationLng > 180||!Number.isFinite(destinationLat)||destinationLat < -90||destinationLat > 90)return NextResponse.json({error:'Endereço de entrega não localizado'},{status:400})
-        const sentLng=Number(cliente_longitude),sentLat=Number(cliente_latitude)
-        if(Number.isFinite(sentLng)&&Number.isFinite(sentLat)&&Math.hypot(sentLng-destinationLng,sentLat-destinationLat)>.03)return NextResponse.json({error:'O endereço mudou. Volte e selecione novamente a sugestão.'},{status:409})
-        const coords=`${Number(origem.longitude)},${Number(origem.latitude)};${destinationLng},${destinationLat}`
-        const routeData=await fetch(`https://api.mapbox.com/directions/v5/mapbox/driving/${coords}?overview=false&access_token=${encodeURIComponent(token)}`,{cache:'no-store'}).then(r=>r.json());const route=routeData.routes?.[0]
-        if(!route)return NextResponse.json({error:'Rota de entrega não encontrada'},{status:400});const km=route.distance/1000;const kmCfg=cfg.entrega_km||{}
-        if(km>Number(kmCfg.max_km||Infinity))return NextResponse.json({error:'Endereço fora da área de entrega'},{status:400});const raw=Math.max(Number(kmCfg.minimo||0),km*Number(kmCfg.valor_km||0));taxaCalculada=kmCfg.arredondamento==='ceil'?Math.ceil(raw):kmCfg.arredondamento==='round'?Math.round(raw):Math.round(raw*100)/100
+        const valor=validar(tenant,destino,body.cotacao)
+        if(valor===null || Number(taxa_entrega)!==valor)return NextResponse.json({error:'Confirme novamente o ponto de entrega para atualizar o frete.'},{status:409})
+        distancia=body.cotacao.km
+        taxaCalculada=valor
       } else {
         if (!bairro_entrega) return NextResponse.json({ error: 'Bairro obrigatorio' }, { status: 400 })
         const { data: bairroDb } = await admin.from('enderecos_entrega').select('taxa').eq('tenant_id', tenant.id).eq('bairro', bairro_entrega).eq('ativo',true).maybeSingle()
@@ -379,7 +374,7 @@ export async function POST(request: Request) {
       p_token_hash: clienteTokenHash,
       p_idempotency_hash: hashAccessToken(`${tenant.id}:${String(idempotencyKey)}`),
       p_cliente: { nome: cliente_nome, telefone: whatsappLimpo || null, endereco: endereco_entrega || '', data_nascimento: aniversarioIso, cpf: cliente_cpf ? normalizeCpf(cliente_cpf) : '' },
-      p_pedido: { cashback_usado: cashbackSolicitado, valor_subtotal: subtotalCalculado, taxa_entrega: taxaCalculada, valor_desconto: valorDescontoTotal, valor_total: valorTotalFinal, formas_pagamento: formasSelecionadas, troco_para: troco_para || '', bairro_entrega: bairro_entrega || '', endereco_entrega: endereco_entrega || '', numero_entrega: numero_entrega || '', complemento_entrega: complemento_entrega || '', tipo_entrega, observacoes: observacoes || '', cupom_aplicado: cupomValidado || '' },
+      p_pedido: { ...(tipo_entrega==='delivery'?{latitude_entrega:destino?.latitude,longitude_entrega:destino?.longitude,distancia_km:distancia}:{}), cashback_usado: cashbackSolicitado, valor_subtotal: subtotalCalculado, taxa_entrega: taxaCalculada, valor_desconto: valorDescontoTotal, valor_total: valorTotalFinal, formas_pagamento: formasSelecionadas, troco_para: troco_para || '', bairro_entrega: bairro_entrega || '', endereco_entrega: endereco_entrega || '', numero_entrega: numero_entrega || '', complemento_entrega: complemento_entrega || '', tipo_entrega, observacoes: observacoes || '', cupom_aplicado: cupomValidado || '' },
       p_itens: itensValidados,
       p_ignorar_estoque: venderSemEstoque,
     })
