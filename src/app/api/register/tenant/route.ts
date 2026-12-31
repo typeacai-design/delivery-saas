@@ -1,4 +1,5 @@
-import { NextResponse } from 'next/server'
+import { enviarEmail } from '@/lib/email/resend'
+import { after, NextResponse } from 'next/server'
 import { createClient as createAdminClient } from '@supabase/supabase-js'
 import { createClient as createSessionClient } from '@/lib/supabase/server'
 import { hasGoogleIdentity } from '@/lib/google-auth'
@@ -9,6 +10,38 @@ function getAdminClient() {
     process.env.SUPABASE_SERVICE_ROLE_KEY!,
     { auth: { autoRefreshToken: false, persistSession: false } }
   )
+}
+
+async function avisarCadastroPendente(tenant: { id: string; nome: string; created_at: string }) {
+  const admin = getAdminClient()
+  const { data, error } = await admin.from('saas_config').select('valor').eq('chave', 'admin').maybeSingle()
+  if (error) throw error
+  const config = data?.valor
+  if (config?.notificarNovoCadastro === false || config?.notificarNovoCadastro === 'false') return
+  const to = String(config?.emailAdmin || process.env.ADMIN_EMAIL || '').trim()
+  if (!/^[^@\s,;]+@[^@\s,;]+\.[^@\s,;]+$/.test(to)) throw new Error('E-mail administrativo inválido')
+
+  const nome = String(tenant.nome).replace(/\s+/g, ' ').trim().slice(0, 160)
+  const seguro = nome.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
+  const quando = new Date(tenant.created_at).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' })
+  const instrucao = 'No painel de administração do WeDelivery, abra Lojistas e confira o cadastro antes de aprovar.'
+  const mensagem = {
+    to,
+    subject: 'WeDelivery | Novo lojista aguardando aprovação',
+    text: nome + ' solicitou cadastro em ' + quando + ' (Brasília). ' + instrucao,
+    html: `<div style="font:16px/1.5 Arial,sans-serif;color:#16372c">
+      <strong style="color:#078345">WeDelivery</strong>
+      <h2>Novo lojista aguardando aprovação</h2>
+      <p><b>${seguro}</b> solicitou cadastro em ${quando} (horário de Brasília).</p>
+      <p>${instrucao}</p></div>`,
+    idempotencyKey: 'cadastro-pendente-' + tenant.id,
+  }
+  for (const delay of [0, 1000, 3000]) {
+    if (delay) await new Promise(resolve => setTimeout(resolve, delay))
+    const result = await enviarEmail(mensagem)
+    if (result.success) return
+  }
+  throw new Error('Envio não confirmado')
 }
 
 export async function POST(request: Request) {
@@ -96,6 +129,15 @@ export async function POST(request: Request) {
     if (useGoogle) {
       response.cookies.set('wd_active_tenant', tenantUserId, { httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'lax', path: '/', maxAge: 60 * 60 * 24 * 365 })
       response.cookies.set('wd_employee_role', '', { httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'lax', path: '/', maxAge: 0 })
+    }
+    if (tenant.status === 'pending_approval') {
+      after(async () => {
+        try {
+          await avisarCadastroPendente(tenant)
+        } catch {
+          console.error('Falha ao notificar o administrador sobre cadastro pendente', tenant.id)
+        }
+      })
     }
     return response
   } catch (error: any) {
