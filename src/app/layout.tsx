@@ -1,4 +1,3 @@
-import MailLink from './mail-link'
 import type { Metadata, Viewport } from 'next'
 import './globals.css'
 
@@ -34,7 +33,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Lato:wght@400;700&family=Montserrat:wght@400;700&family=Playfair+Display:wght@600;700&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet" />
       </head>
-      <body><MailLink/>{children}</body>
+      <body>{children}</body>
     </html>
   )
 }

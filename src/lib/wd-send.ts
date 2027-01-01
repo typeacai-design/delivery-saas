@@ -1,3 +1,4 @@
+import {brasiliaDay,civilDayShift} from './brasilia'
 import {billingClient} from './assinaturas-server'
 import {enviarEmail,resend} from './email/resend'
 import {models,renderMail,site} from './wd-mail'
@@ -65,7 +66,15 @@ async function deliver(j:Job,target='',test=false){
  if(unpaid.error)throw unpaid.error
  if(unpaid.data?.length)return skip()
  }
- const mail=renderMail(k,m,j.label,j.detail,target,m.optional?site+'/preferencias-emails':'')
+ let detail=j.detail
+ if(k==='ordersYesterday'&&!test){
+   if(!j.shop||detail!==civilDayShift(brasiliaDay(),-1))return skip()
+   const {data,error}=await db.rpc('wd_pending_orders',{p_day:detail,p_shop:j.shop})
+   if(error)throw error
+   if(!data?.[0]?.summary)return skip()
+   detail=data[0].summary
+ }
+ const mail=renderMail(k,m,j.label,detail,target,m.optional?site+'/preferencias-emails':'')
  if(test)mail.subject='[Teste] '+mail.subject
  const out=await enviarEmail({to:j.recipient,...mail,idempotencyKey:'wd-'+j.id})
  if(out.success&&out.data?.id){

@@ -259,3 +259,15 @@
  .wd-sales .row svg{display:none}
  .wd-sales .metric .flex{flex-wrap:nowrap}
 }
+.wd-admin-desktop-nav .wd-more{display:flex;align-items:center;gap:6px;cursor:pointer;padding:8px 16px;border-radius:12px;color:#116637;background:#e2f5e9;font-weight:600}
+.wd-admin-more-menu{z-index:110}
+.wd-admin-menu-backdrop{z-index:105}
+@media(min-width:768px){
+.wd-admin-desktop-nav a{font-size:14px;padding:12px 15px}
+.wd-admin-menu-backdrop{display:block;position:fixed;inset:0;background:#102d1c55;backdrop-filter:blur(3px)}
+.wd-admin-more-menu{display:grid;position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);width:370px;background:white;border-radius:22px;padding:20px;box-shadow:0 20px 80px #12362426}
+.wd-admin-menu-title,.wd-admin-more-menu a{display:flex;align-items:center;padding:14px;gap:12px;border-radius:12px}
+.wd-admin-menu-title{justify-content:space-between}
+.wd-admin-menu-title button{cursor:pointer}
+.wd-admin-more-menu a:hover{background:#e8f8ed;color:#106538}
+}

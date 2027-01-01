@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { LayoutDashboard, Users, BarChart3, Bell, Headset, Settings, Shield, LogOut, Receipt, Mail, DollarSign, Menu, X } from 'lucide-react'
+import { LayoutDashboard, Users, BarChart3, Bell, Headset, Settings, Shield, LogOut, Receipt, Mail, DollarSign, Ellipsis, X } from 'lucide-react'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 
@@ -68,12 +68,13 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
         {logoutError && <p role="alert" className="wd-admin-error">{logoutError}</p>}
 
         <nav className="wd-admin-desktop-nav" aria-label="Navegação administrativa">
-          {navItems.map(item => (
+          {navItems.slice(0, 4).map(item => (
             <Link key={item.href} href={item.href} className={isActive(item.href) ? 'is-active' : ''}
               aria-current={isActive(item.href) ? 'page' : undefined}>
               <item.icon size={18} aria-hidden="true" />{item.label}
             </Link>
           ))}
+          <button type="button" aria-expanded={menuOpen} aria-controls="admin-more-menu" onClick={()=>setMenuOpen(!menuOpen)} className="wd-more"><Ellipsis size={19}/> Mais</button>
         </nav>
 
         <main id="admin-content" className="wd-admin-content">{children}</main>
@@ -99,7 +100,7 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
         ))}
         <button type="button" onClick={() => setMenuOpen(!menuOpen)} aria-expanded={menuOpen} aria-controls="admin-more-menu"
           className={menuOpen || navItems.slice(4).some(item => isActive(item.href)) ? 'is-active' : ''}>
-          {menuOpen ? <X size={21} aria-hidden="true" /> : <Menu size={21} aria-hidden="true" />}<span>Mais</span>
+          {menuOpen ? <X size={21} aria-hidden="true" /> : <Ellipsis size={21} aria-hidden="true" />}<span>Mais</span>
         </button>
       </nav>
     </div>

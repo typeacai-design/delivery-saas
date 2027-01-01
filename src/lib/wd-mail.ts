@@ -13,6 +13,8 @@ start('rejected','Atualização sobre seu cadastro','Seu cadastro não foi aprov
 start('setup','Vamos terminar de configurar sua loja?','Confira os dados da loja e conclua as etapas iniciais para começar a receber pedidos.',24,'/dashboard','Continuar configuração')
 start('ready','Configuração concluída!','Confira seu cardápio, os preços e os horários antes de compartilhar o link com seus clientes.',0,'/cardapio','Revisar cardápio')
 start('first','Chegou o primeiro pedido!','Parabéns por essa conquista! Confira os detalhes e acompanhe cada etapa no painel.',0,'/pedidos','Ver pedidos')
+start('ordersYesterday','Revise os pedidos de ontem','Estes pedidos continuam em aberto. Confira cada um e atualize a etapa no painel. Se a entrega ou a retirada já aconteceu, finalize o pedido para manter seus relatórios em dia.',0,'/pedidos','Acessar meus pedidos')
+export const reminderSample='31/12/2026 • 2 pedidos pendentes\n#1045 • 18:32 • Preparando\n#1058 • 21:15 • Pronto'
 const sec=section('Acesso e segurança','◆','/recuperar-senha','Proteger minha conta')
 sec('otp','Seu código de recuperação','Digite o código na tela de recuperação. Nunca compartilhe este código. Se não fez esse pedido, ignore a mensagem.',0,'','')
 sec('password','Sua senha foi alterada','Se você fez essa alteração, está tudo certo. Se não reconhece a mudança, redefina sua senha agora.')
