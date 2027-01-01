@@ -181,7 +181,7 @@ export default function LojistasPage() {
           <p className="hint font-medium">Nenhum lojista encontrado</p>
         </div>
       ) : (
-        <div className="space-y-3">
+        <div className="wd-stores">
           {filteredTenants.map((tenant) => {
             const statusBadge = getStatusBadge(tenant)
             return (
@@ -196,7 +196,8 @@ export default function LojistasPage() {
                       {tenant.nome?.[0]?.toUpperCase() || 'L'}
                     </div>
                     <div className="min-w-0 flex-1">
-                      <p className="font-semibold truncate" style={{ color: 'var(--ink)' }}>{tenant.nome}</p>
+                      <button className="font-semibold truncate" onClick={e=>{e.stopPropagation();setSelectedTenant(tenant);setShowModal(true)}}>{tenant.nome}</button>
+                      <a className="wd-orders-link" href={"/painel-admin/pedidos?loja="+tenant.id} onClick={e=>e.stopPropagation()}>Ver pedidos ›</a>
                       <p className="hint text-sm truncate">
                         @{tenant.slug} · {tenant.cidade || 'Sem cidade'} · {tenant.email || 'sem email'}
                       </p>
@@ -416,7 +417,7 @@ function ModalDetalhes({ tenant, onClose, onSave, onAprovar, onSuspender, onReat
                 {tenant.nome?.[0]?.toUpperCase() || 'L'}
               </div>
               <h3 className="font-semibold text-lg">{tenant.nome}</h3>
-              <p className="hint">@{tenant.slug}</p>
+              <p className="hint">@{tenant.slug}</p><div className="mt-3"><a className="btn-primary" href={"/painel-admin/pedidos?loja="+tenant.id}>Pedidos e faturamento ›</a></div>
               <span className={`chip mt-2 ${getStatusBadge(tenant).className}`}>
                 {getStatusBadge(tenant).label}
               </span>

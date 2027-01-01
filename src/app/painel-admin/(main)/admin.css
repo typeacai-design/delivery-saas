@@ -92,3 +92,170 @@
 @media (prefers-reduced-motion: reduce) {
   .wd-admin *, .wd-admin *::before, .wd-admin *::after { scroll-behavior: auto !important; transition: none !important; animation: none !important; }
 }
+.wd-admin-logo{background:#102d1c}
+.wd-admin-logo img{width:100%;height:100%}
+.wd-admin-container{max-width:1180px}
+.wd-admin-desktop-nav,.wd-admin-page-header,.wd-admin-page-header .eyebrow{justify-content:center;text-align:center;align-items:center}
+.wd-admin-desktop-nav a{font-size:13px;padding:11px 9px}
+.wd-admin-content{background:transparent;border:0;padding:12px 0}
+.wd-admin-content h1,.wd-admin-content h2,.wd-admin-content h3,.wd-platform{text-align:center}
+.wd-admin-content .glass-soft,.wd-admin-content .glass,.wd-platform{border:1px solid #e0ebe3;border-radius:20px;background:white;box-shadow:0 5px 18px #143a2106}
+.wd-platform{padding:20px}
+.wd-platform .wd-admin-stats{grid-template-columns:repeat(auto-fit,minmax(min(100%,215px),1fr));margin:16px 0}
+.wd-admin-content .fixed.inset-0{z-index:95;align-items:center;justify-content:center;backdrop-filter:blur(5px)}
+.wd-admin-content .fixed.inset-0 > .glass{max-height:88dvh;overflow:auto;margin:auto}
+.wd-stores{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:14px}
+.wd-stores>div>div:first-child{flex-wrap:wrap;justify-content:center}
+.wd-stores>div>div:first-child>div:first-child{min-width:min(100%,220px)}
+.wd-orders-link{display:block;color:#116637;font-weight:600;font-size:14px;padding:6px 0}
+.wd-stores button,.wd-sales button{cursor:pointer}
+.wd-sales{color:#142c1c;text-align:center;--g:#13763c;--line:#e6ede7;font-size:14px}
+.wd-sales button,.wd-sales input,.wd-sales select,.wd-sales textarea{font:inherit;color:inherit;background:white;border:1px solid #dae5e3;border-radius:11px;padding:11px 14px;max-width:100%}
+.wd-sales button,.wd-sales select{cursor:pointer}
+.wd-sales button{font-weight:600;transition:.18s}
+.wd-sales button:hover{background:#edf9f5;color:var(--g);border-color:#9dd7c6}
+.wd-sales button:active{transform:scale(.98)}
+.wd-sales svg{vertical-align:middle}
+.wd-sales .flex,.wd-sales .tabs,.wd-sales .row,.wd-sales .between{display:flex;align-items:center;justify-content:center;gap:10px}
+.wd-sales .plain,.wd-sales .row,.wd-sales .tabs button{border:0;background:transparent}
+.wd-sales .plain{color:var(--g)}
+.wd-sales .badge{background:#def6ed;color:var(--g)}
+.wd-sales .icon{display:inline-grid;place-items:center;background:#dcfce7;color:var(--g);border-radius:13px;width:40px;height:40px;padding:0}
+.wd-sales h1,.wd-sales h2,.wd-sales h3,.wd-sales p{margin:0}
+.wd-sales h1{font-size:clamp(25px,3vw,32px);letter-spacing:-1.2px}
+.wd-sales h2{font-size:18px;letter-spacing:-.45px}
+.wd-sales p,.wd-sales small,.wd-sales .muted{color:#63767b;font-weight:400;line-height:1.55}
+.wd-sales p{margin:7px 0 18px}
+.wd-sales small{font-size:12px}
+.wd-sales .tabs{background:#e6edec;padding:4px;border-radius:13px;width:fit-content;margin:0 auto 22px;gap:2px;flex-wrap:wrap}
+.wd-sales .tabs button{font-size:13px;color:#53676b;padding:10px 17px}
+.wd-sales .tabs .on{color:var(--g);background:white;box-shadow:0 2px 5px #142d3012}
+.wd-sales .metrics,.wd-sales .split{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin:18px 0}
+.wd-sales .split{grid-template-columns:1.85fr 1fr}
+.wd-sales .card,.wd-sales dialog{background:white;border-radius:20px;border:1px solid var(--line);padding:21px;box-shadow:0 4px 12px #203b3805;min-width:0}
+.wd-sales .metric{position:relative}
+.wd-sales .metric:hover{transform:translateY(-3px);box-shadow:0 8px 20px #14453710}
+.wd-sales .metric .icon{width:33px;height:33px;border-radius:10px}
+.wd-sales .metric strong{font-size:27px;display:block;letter-spacing:-1px;margin:10px auto 4px}
+.wd-sales .hero,.wd-sales .primary{background:#006c55;color:white;border-color:transparent}
+.wd-sales .hero{background:radial-gradient(circle at 115% -25%,#ffffff12 38%,transparent 38.4%),linear-gradient(120deg,#10391f,#12813e)}
+.wd-sales .hero small,.wd-sales .hero .muted{color:#defbf2}
+.wd-sales .hero .icon{background:#ffffff24;color:white}
+.wd-sales .hero:hover,.wd-sales .primary:hover{background:#0f562a;color:white}
+.wd-sales .chart{display:flex;height:195px;align-items:stretch;gap:2%;background:repeating-linear-gradient(to top,transparent 0 47px,#ebf1f0 47px 48px);margin:12px 0 0}
+.wd-sales .bar{flex:1;min-width:0;border:0;padding:0;background:transparent;display:flex;flex-direction:column;justify-content:end;align-items:center;gap:7px;font-size:12px}
+.wd-sales .bar i{width:65%;max-width:49px;background:linear-gradient(#26c75c,#15803d);border-radius:8px 8px 3px 3px}
+.wd-sales .bar:hover i{background:#0f562a}
+.wd-sales .ring{border-radius:50%;width:140px;aspect-ratio:1;display:grid;place-items:center;flex-shrink:0}
+.wd-sales .ring button{background:white;color:#142f32;border:0;width:76%;height:76%;border-radius:50%;font-size:25px}
+.wd-sales .legend{flex:1}
+.wd-sales .legend button{width:100%;padding:6px;font-size:12px}
+.wd-sales .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}
+.wd-sales .row{display:grid;grid-template-columns:.7fr 1.4fr 1.2fr 1.2fr 1.1fr 1fr 16px;width:100%;padding:15px 4px;border-top:1px solid var(--line);border-radius:0;font-size:13px}
+.wd-sales .head{color:#65777b;font-weight:500;background:#f6f9f9;border:none;border-radius:9px;margin-top:12px}
+.wd-sales .badge{padding:6px 10px;font-size:12px;border-radius:20px;justify-self:center}
+.wd-sales .list{margin-top:18px}
+.wd-sales .item{width:100%;padding:16px 8px;border:0;border-top:1px solid var(--line);border-radius:0}
+.wd-sales .item:first-child{border:0}
+.wd-sales .item span{flex:1}
+.wd-sales .stack{display:grid;gap:14px;max-width:680px;margin:20px auto}
+.wd-sales .stack input,.wd-sales .stack textarea{width:100%}
+.wd-sales dialog{width:min(490px,94vw);color:inherit;max-height:90dvh;padding:26px}
+.wd-sales dialog::backdrop{background:#102c3290;backdrop-filter:blur(4px)}
+.wd-sales dialog p{overflow-wrap:anywhere}
+.wd-sales hr{border:none;border-top:1px dashed #ccd9d6;margin:18px 0}
+.wd-sales .receipt{margin:16px 0;text-align:left}
+.wd-sales .receipt b{white-space:nowrap}
+.wd-sales .close{font-size:22px;padding:4px 10px}
+.wd-sales footer{padding:24px;color:#647679;font-size:12px}
+
+@media(max-width:960px){.wd-sales .split,.wd-sales .metrics{grid-template-columns:repeat(2,1fr)}
+.wd-sales nav button svg{display:none}
+.wd-sales .brand svg{display:inline}
+.wd-sales .split{grid-template-columns:1fr}
+.wd-sales .legend{max-width:220px}
+.wd-sales .ring{margin:12px}
+ }
+
+@media(max-width:760px){.wd-sales .card{padding:14px}
+.wd-sales .metrics{gap:9px}
+.wd-sales .metric strong{font-size:21px}
+.wd-sales .metric .flex{flex-direction:column;gap:5px;font-size:13px}
+.wd-sales .tabs button{padding:9px;font-size:12px}
+.wd-sales .row{grid-template-columns:1fr 1fr 1fr;gap:9px;font-size:12px}
+.wd-sales .row>*:last-child,.wd-sales .head{display:none}
+.wd-sales .row>*:nth-child(2){grid-column:2}
+.wd-sales .badge{font-size:11px;padding:5px}
+.wd-sales .ring{width:110px;margin:0}
+.wd-sales .bar{font-size:9px}
+.wd-sales .ring button{padding:0}
+.wd-sales .bar small{font-size:10px}
+.wd-sales .chart{gap:0}
+.wd-sales h2{font-size:16px}
+.wd-sales .plain{padding:8px;font-size:13px}
+.wd-sales .item{font-size:12px}
+.wd-sales .right{gap:3px}
+.wd-sales main{padding-top:21px}
+.wd-sales .legend button{font-size:11px}
+.wd-sales .flex{gap:6px}
+}
+
+.wd-sales :is(h1,h2){font-weight:700}
+.wd-sales h1{line-height:1.2}
+.wd-sales a,.wd-sales .row>b:first-child{color:#13763c;font-weight:650}
+.wd-sales .chart{overflow:auto;gap:8px}
+.wd-sales .bar{min-width:75px;font-size:11px}
+.wd-sales .bar span{overflow-wrap:anywhere}
+.wd-sales .tabs{margin:12px auto}
+.wd-sales .legend{min-width:132px}
+.wd-sales .row,.wd-sales .item,.wd-sales strong,.wd-sales article{overflow-wrap:anywhere}
+.wd-sales .row>*{min-width:0}
+.wd-sales .row{justify-items:center}
+.wd-sales .head{display:grid}
+.wd-sales .metric strong{font-size:clamp(18px,2vw,26px)}
+.wd-sales .metric.hero{color:white}
+.wd-sales dialog{margin:auto;text-align:center;padding:0}
+.wd-sales article{padding:22px}
+.wd-sales .split section>.flex{margin-top:20px}
+.wd-sales .list{scroll-margin:18px}
+.wd-sales .list>.flex{margin:12px auto}
+.wd-sales .ring button{padding:0}
+.wd-sales .ring{margin:0}
+@media(max-width:760px){
+.wd-sales .head{display:none}
+.wd-sales .flex input,.wd-sales .flex select{max-width:100%;width:100%}
+.wd-sales .metric{padding:12px 6px}
+.wd-sales .ring{width:100px}
+.wd-sales .row{grid-template-columns:repeat(3,minmax(0,1fr))}
+.wd-sales .row svg{display:none}
+.wd-admin-page-header{flex-direction:column}
+}
+.wd-sales .between{justify-content:space-between}
+.wd-sales .flex{flex-wrap:wrap}
+.wd-sales .legend .between{display:flex}
+.wd-sales .bar i{display:block}
+.wd-sales .ring{flex-shrink:0}
+.wd-sales .split{grid-template-columns:minmax(0,1.7fr) minmax(330px,1fr)}
+@media(max-width:960px){.wd-sales .split{grid-template-columns:minmax(0,1fr)}}
+.wd-admin-more-menu{max-height:calc(100dvh - 110px);overflow:auto}
+.wd-admin-desktop-nav{gap:3px}
+.wd-admin-desktop-nav a{padding:10px 6px;gap:5px;font-size:12px}
+.wd-sales button.plain{min-height:34px}
+.wd-sales .legend button{min-height:36px}
+.wd-sales .tabs button{min-height:40px}
+.wd-sales .tabs{justify-content:center}
+.wd-sales .tabs button{flex:auto}
+.wd-sales .bar,.wd-sales .row{box-shadow:none}
+.wd-sales svg{display:inline-block}
+.wd-sales .metric .flex{justify-content:center}
+.wd-sales dialog::backdrop{background:#112b1eb0}
+@media(min-width:761px){
+ .wd-sales .flex :is(input,select){width:min(270px,42%);text-align:center}
+ .wd-sales .tabs{max-width:100%}
+}
+@media(max-width:760px){
+ .wd-sales>.tabs{display:grid;grid-template-columns:repeat(4,1fr);width:100%}
+ .wd-sales>.tabs button:last-child{grid-column:span 2}
+ .wd-sales .row svg{display:none}
+ .wd-sales .metric .flex{flex-wrap:nowrap}
+}

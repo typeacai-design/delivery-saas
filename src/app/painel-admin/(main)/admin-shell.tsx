@@ -1,15 +1,17 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { LayoutDashboard, Users, BarChart3, Bell, Headset, Settings, Shield, LogOut, Store, DollarSign, Menu, X } from 'lucide-react'
+import { LayoutDashboard, Users, BarChart3, Bell, Headset, Settings, Shield, LogOut, Receipt, Mail, DollarSign, Menu, X } from 'lucide-react'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 
 const navItems = [
   { href: '/painel-admin', label: 'Visão geral', mobileLabel: 'Início', icon: LayoutDashboard },
   { href: '/painel-admin/lojistas', label: 'Lojistas', mobileLabel: 'Lojistas', icon: Users },
-  { href: '/painel-admin/faturamento', label: 'Cobranças', mobileLabel: 'Cobranças', icon: DollarSign },
+  { href: '/painel-admin/pedidos', label: 'Pedidos', mobileLabel: 'Pedidos', icon: Receipt },
   { href: '/painel-admin/relatorios', label: 'Relatórios', mobileLabel: 'Relatórios', icon: BarChart3 },
+  { href: '/painel-admin/faturamento', label: 'Cobranças', mobileLabel: 'Cobranças', icon: DollarSign },
+  { href: '/painel-admin/emails', label: 'E-mails', icon: Mail },
   { href: '/painel-admin/chamados', label: 'Chamados', mobileLabel: 'Chamados', icon: Headset },
   { href: '/painel-admin/notificacoes', label: 'Avisos', mobileLabel: 'Avisos', icon: Bell },
   { href: '/painel-admin/configuracoes', label: 'Configurações', icon: Settings },
@@ -96,7 +98,7 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
           </Link>
         ))}
         <button type="button" onClick={() => setMenuOpen(!menuOpen)} aria-expanded={menuOpen} aria-controls="admin-more-menu"
-          className={menuOpen || pathname.startsWith('/painel-admin/configuracoes') ? 'is-active' : ''}>
+          className={menuOpen || navItems.slice(4).some(item => isActive(item.href)) ? 'is-active' : ''}>
           {menuOpen ? <X size={21} aria-hidden="true" /> : <Menu size={21} aria-hidden="true" />}<span>Mais</span>
         </button>
       </nav>

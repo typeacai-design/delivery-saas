@@ -19,12 +19,19 @@ export async function GET() {
   try {
     const supabase = getAdminClient()
 
-    const { data: tenants, error } = await supabase
-      .from('tenants')
-      .select('*')
-      .order('created_at', { ascending: false })
-
-    if (error) throw error
+    const tenants = []
+    const size = 250
+    for (let start = 0; ; start += size) {
+      const { data, error } = await supabase
+        .from('tenants')
+        .select('*')
+        .order('created_at', { ascending: false })
+        .order('id')
+        .range(start, start + size - 1)
+      if (error) throw error
+      tenants.push(...data)
+      if (data.length < size) break
+    }
 
     const { aberto, vencido } = await situacaoDasLojas()
     return NextResponse.json({

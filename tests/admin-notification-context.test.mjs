@@ -40,6 +40,10 @@ function load(file) {
     }
     if (name === '@/lib/admin-auth') return { getAdminSession: async () => ({ email: 'test@example.com' }) }
     if (name === '@/components/toast') return load('src/components/toast.tsx')
+    if (name === '@/lib/product-pricing') return load('src/lib/product-pricing.ts')
+    if (name === '@/lib/flavor-pricing') return load('src/lib/flavor-pricing.ts')
+    if (name === '../sales') return load('src/app/painel-admin/(main)/sales.tsx')
+    if (name === '@/lib/admin-orders') return load('src/lib/admin-orders.ts')
     if (name === './admin-shell') return load('src/app/painel-admin/(main)/admin-shell.tsx')
     if (name === './admin.css') return {}
     if (name === '@/lib/cidades-brasil') return { ESTADOS: [] }

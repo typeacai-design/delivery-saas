@@ -47,7 +47,7 @@ export default function AdminLoginPage() {
           <div
             className="size-11 rounded-2xl flex items-center justify-center text-white"
             style={{
-              background: 'var(--green)',
+              background: '#102d1c',
               border: '1px solid rgba(255,255,255,.4)',
               boxShadow: '0 8px 22px -10px rgba(22,163,74,.55)',
             }}

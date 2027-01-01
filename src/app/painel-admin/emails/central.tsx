@@ -20,7 +20,7 @@ export default function Central(){
  }catch(e){show(e instanceof Error?e.message:'Erro de conexão.')}finally{lock(false)}
  }
  const sample=kind==='correct'?'Confira o telefone de contato da loja.':kind==='rejected'?'Exemplo de motivo informado pela administração.':kind==='otp'?'482 716':models[kind].icon==='R$'?'R$ 50,00 • Vencimento em 10/01':models[kind].icon==='?'?'Dúvida sobre o cardápio':kind==='week'||kind==='month'?'42 pedidos • R$ 1.254,00':''
- return <main className="wdcentral"><style>{`
+ return <div className="wdcentral"><style>{`
  .wdcentral{max-width:1060px;margin:auto;padding:30px 14px 120px;text-align:center;color:#153f31;font:15px/1.55 system-ui;overflow-wrap:anywhere}
  .wdcentral section{border:1px solid #d9eae0;background:white;border-radius:22px;padding:18px;margin:16px auto}
  .wdcentral h1{font-size:28px;font-weight:800}.wdcentral h2{font-size:19px;font-weight:700;margin:8px}
@@ -54,5 +54,5 @@ export default function Central(){
  {data.history.map(h=><article key={h.id}><strong>{models[h.kind]?.subject}</strong><p>{h.recipient} • {new Date(h.created).toLocaleString('pt-BR')}</p><p>{states[h.state]||h.state} • {h.tries} tentativa(s) • {h.id.slice(0,8)}</p>{h.issue&&<small>{h.issue}</small>}
  {!h.direct&&!h.provider&&['failed','quota'].includes(h.state)&&h.recipient&&<button disabled={busy} onClick={()=>post('retry',{id:h.id})}>Tentar novamente</button>}</article>)}
  <button disabled={!offset} onClick={()=>refresh(offset-40)}>Anterior</button><button disabled={data.history.length<40} onClick={()=>refresh(offset+40)}>Próxima</button></section></>}
- </main>
+ </div>
 }
